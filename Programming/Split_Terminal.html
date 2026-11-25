@@ -3,7 +3,7 @@
 "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
 <head>
-<!-- 2026-11-10 Tue 18:30 -->
+<!-- 2026-11-25 Wed 16:52 -->
 <meta http-equiv="Content-Type" content="text/html;charset=utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Tiling Terminal and Emacs</title>
@@ -359,7 +359,7 @@ keyboard strokes, etc, etc and custom plugins <i>allowing to control links recog
 Create in your <code>$HOME/.config</code> directory:
 </p>
 
-<pre class="example" id="orgbc6ce8c">
+<pre class="example" id="org221a760">
 .
 ├── config
 └── plugins/
@@ -402,7 +402,7 @@ And put to this <code>emacs_url_plugin.py</code> file this code:
 and add to the content of the <code>config</code> file this:
 </p>
 
-<pre class="example" id="org861e73f">
+<pre class="example" id="orge87fc15">
 [global_config]
   use_custom_url_handler = True
   custom_url_handler = /home/YOUR-NAME/.config/terminator/plugins/emacs_url_plugin.py
@@ -431,7 +431,7 @@ with the mouse. It will call <code>emacsclient</code>. And Emacs running in the 
 will open the fil at the right line. Sure you need:
 </p>
 
-<pre class="example" id="orgb857870">
+<pre class="example" id="org276b628">
 (server-start)
 </pre>
 
@@ -502,8 +502,7 @@ Features:
         <span class="org-variable-name">candidate</span> <span class="org-operator">=</span> os.path.join(os.path.dirname(os.path.realpath(emacs)), <span class="org-string">"emacsclient"</span>)
         <span class="org-keyword">if</span> os.access(candidate, os.X_OK):
             <span class="org-keyword">return</span> candidate
-    <span class="org-comment-delimiter"># </span><span class="org-xxx-keyword">XXX</span><span class="org-comment"> better change them to your paths where emacslient binary can be:
-</span>    <span class="org-keyword">for</span> candidate <span class="org-keyword">in</span> (<span class="org-string">"~/emacs30/bin/emacsclient"</span>, <span class="org-string">"~/emacs29/bin/emacsclient"</span>,
+    <span class="org-keyword">for</span> candidate <span class="org-keyword">in</span> (<span class="org-string">"~/emacs30/bin/emacsclient"</span>, <span class="org-string">"~/emacs29/bin/emacsclient"</span>,
                       <span class="org-string">"/usr/local/bin/emacsclient"</span>, <span class="org-string">"/usr/bin/emacsclient"</span>):
         <span class="org-variable-name">candidate</span> <span class="org-operator">=</span> os.path.expanduser(candidate)
         <span class="org-keyword">if</span> os.access(candidate, os.X_OK):
@@ -731,6 +730,7 @@ If not found, prompt with ID pre-filled."
   (require 'vc)
   (require 'vc-git)
   (require 'log-view)
+  (require 'project)
 
   (defun terminator-nav--git (dir &amp;rest args)
     "Trimmed output of git ARGS in DIR, or nil if git fails."
@@ -763,11 +763,36 @@ If not found, prompt with ID pre-filled."
           (pulse-momentary-highlight-one-line pos))
         (message "Terminator: commit %s" (substring full 0 10)))))
 
+  (defun terminator-nav--has-commit (dir hash)
+    "Non-nil if DIR is in a Git repository that has commit HASH."
+    (and dir (file-directory-p dir)
+         (terminator-nav--git dir "rev-parse" "--verify" "--quiet"
+                              (concat hash "^{commit}"))))
+
+  (defun terminator-nav--ask-project (hash)
+    "Ask for a project and show commit HASH in its log."
+    (terminator-nav--show-commit hash (project-prompt-project-dir)))
+
   (defun terminator-nav-git-log (hash dir)
-    "Show the vc root log of DIR's repository with point on commit HASH."
+    "Show commit HASH in a vc root log. The repository is the first that
+has the commit: DIR (the terminal's directory), then the directory of
+the current Emacs buffer; otherwise ask for a project."
     (ignore-errors (select-frame-set-input-focus (selected-frame)))
     (when (window-minibuffer-p (selected-window))
       (select-window (or (minibuffer-selected-window) (get-largest-window))))
+    (let ((emacs-dir (with-current-buffer (window-buffer (selected-window))
+                       default-directory)))
+      (cond
+       ((terminator-nav--has-commit dir hash)
+        (terminator-nav--show-commit hash dir))
+       ((terminator-nav--has-commit emacs-dir hash)
+        (terminator-nav--show-commit hash emacs-dir))
+       ;; From a timer, so that emacsclient returns at once and the prompt
+       ;; does not run inside the server's process filter.
+       (t (run-at-time 0 nil #'terminator-nav--ask-project hash)))))
+
+  (defun terminator-nav--show-commit (hash dir)
+    "Show the vc root log of DIR's repository with point on commit HASH."
     (let* ((root (terminator-nav--git dir "rev-parse" "--show-toplevel"))
            (full (and root (terminator-nav--git
                             dir "rev-parse" "--verify" "--quiet"
@@ -808,17 +833,10 @@ If not found, prompt with ID pre-filled."
 <span class="org-variable-name">GIT_HASH_RE</span> <span class="org-operator">=</span> re.<span class="org-builtin">compile</span>(r<span class="org-string">"^[0-9a-fA-F]{7,64}$"</span>)
 
 
-<span class="org-keyword">def</span> <span class="org-function-name">is_git_commit</span>(text, cwd):
-    <span class="org-doc">"""True if TEXT looks like a hash and is a commit of CWD's repository."""</span>
-    <span class="org-keyword">if</span> <span class="org-keyword">not</span> GIT_HASH_RE.<span class="org-keyword">match</span>(text):
-        <span class="org-keyword">return</span> <span class="org-constant">False</span>
-    <span class="org-keyword">try</span>:
-        <span class="org-variable-name">result</span> <span class="org-operator">=</span> subprocess.run(
-            [<span class="org-string">"git"</span>, <span class="org-string">"-C"</span>, cwd, <span class="org-string">"rev-parse"</span>, <span class="org-string">"--verify"</span>, <span class="org-string">"--quiet"</span>, text <span class="org-operator">+</span> <span class="org-string">"^{commit}"</span>],
-            stdout<span class="org-operator">=</span>subprocess.DEVNULL, stderr<span class="org-operator">=</span>subprocess.DEVNULL, timeout<span class="org-operator">=</span>3)
-        <span class="org-keyword">return</span> result.returncode <span class="org-operator">==</span> 0
-    <span class="org-keyword">except</span> (<span class="org-type">OSError</span>, subprocess.SubprocessError):
-        <span class="org-keyword">return</span> <span class="org-constant">False</span>
+<span class="org-keyword">def</span> <span class="org-function-name">looks_like_click_hash</span>(text):
+    <span class="org-doc">"""True if a clicked word is probably a commit hash: hex, 7+ characters,
+    with at least one letter (so that plain numbers are not taken)."""</span>
+    <span class="org-keyword">return</span> <span class="org-builtin">bool</span>(GIT_HASH_RE.<span class="org-keyword">match</span>(text)) <span class="org-keyword">and</span> <span class="org-builtin">any</span>(c.isalpha() <span class="org-keyword">for</span> c <span class="org-keyword">in</span> text)
 
 
 <span class="org-keyword">def</span> <span class="org-function-name">git_log_expression</span>(commit, cwd):
@@ -891,7 +909,9 @@ If not found, prompt with ID pre-filled."
         <span class="org-variable-name">filename</span>, <span class="org-variable-name">line</span>, <span class="org-variable-name">column</span> <span class="org-operator">=</span> parse_file_location(url)
         <span class="org-variable-name">filename</span> <span class="org-operator">=</span> resolve_path(filename, cwd)
         <span class="org-comment-delimiter"># </span><span class="org-comment">A Git hash (e.g. from `git log --oneline`): not a file, but a commit.
-</span>        <span class="org-keyword">if</span> line <span class="org-keyword">is</span> <span class="org-constant">None</span> <span class="org-keyword">and</span> <span class="org-keyword">not</span> os.path.exists(filename) <span class="org-keyword">and</span> is_git_commit(url, cwd):
+</span>        <span class="org-comment-delimiter"># </span><span class="org-comment">Emacs finds the repository: this terminal's directory, then the
+</span>        <span class="org-comment-delimiter"># </span><span class="org-comment">current Emacs buffer's directory, then it asks for a project.
+</span>        <span class="org-keyword">if</span> line <span class="org-keyword">is</span> <span class="org-constant">None</span> <span class="org-keyword">and</span> <span class="org-keyword">not</span> os.path.exists(filename) <span class="org-keyword">and</span> looks_like_click_hash(url):
             eval_emacs(git_log_expression(url, cwd))
             <span class="org-keyword">return</span> <span class="org-string">"terminator://emacs-git-log"</span>
         <span class="org-keyword">if</span> line <span class="org-keyword">is</span> <span class="org-keyword">not</span> <span class="org-constant">None</span> <span class="org-keyword">and</span> column <span class="org-keyword">is</span> <span class="org-keyword">not</span> <span class="org-constant">None</span>:
@@ -1020,7 +1040,7 @@ If not found, prompt with ID pre-filled."
 And the <code>~/.config/terminator/config</code> should include:
 </p>
 
-<pre class="example" id="org34c654f">
+<pre class="example" id="orga895718">
 [global_config]
   window_state = maximise
   use_custom_url_handler = True
