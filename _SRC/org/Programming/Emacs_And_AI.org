@@ -1,0 +1,657 @@
+#+title: Emacs and AI
+#+description: How to use AI CLI tools with Emacs
+#+keywords: AI,CLI,Emacs
+#+options: smartquotes:nil
+#+options: html-style:nil html-scripts:nil author:nil validate:nil html-allow-html:t tex:t ':nil ...:nil -:nil
+#+property: header-args :eval no-export
+#+tags: AI CLI Emacs
+#+date: <2026-12-03 Thu 11:26>
+
+Before, in the post [[./Split_Terminal.org][Split Terminal]] I demonstrated a way how to work with AI using
+[[https://gnome-terminator.org/][GNOME Terminator]]: in one terminal you start AI command line client, like Claude CLI and in
+the second terminal you open Emacs and when Claude write you Git hashes, paths, locations
+in paths, directories, etc - you can click on them (open them) in the Emacs. GNOME
+Terminator is a terminal multiplexer. So, it's a way to communicate from AI CLI to Emacs.
+
+In this post I will tell you how to set up opposite direction's communication, from Emacs
+to AI CLI. Yes, you can use a special Emacs packages for it (or to switch to VSCode) but
+this way allows you to use ANY AI client. With Emacs. The idea is scallable so you can
+write something like this for Vim and similar editors.
+
+* Functionality
+
+Everything is implemented in 2 components: a Bash script and in a SKILLS file. The approach
+allows you to talk to AI as if AI were seeing exactly the same things that you see in an
+Emacs instance open in another terminal. You can literally ask AI:
+
+- to put the point (aka cursor) somewhere inside some function and to say: "What do you
+  think about this function? Why is it implemented in this way?"
+- to put the point somewhere and to ask AI: "What do you think about this line?"
+- to put the point somewhere and to ask AI: "Here, the call of this function - is it
+  needed?"
+- to mark some region and to ask AI to explain you the marked text
+- to put the point on some file in Dired and to ask AI why this file is here?
+- to put the point in the diff (vc-diff/ediff) buffer and to ask AI: "Why this change is
+  here?"
+- etc
+
+Yes, AI will understand the context and to be able to talk about a specific/one change in
+the file, about a particular word where your point is, about a particular line where your
+point is, about a file, function in the file, file in Dired, etc.
+
+*NOW YOU DON'T NEED TO COPY-PASTE FROM EMACS TO AI CLI - CLI SEES AND UNDERSTANDS THE CONTEXT*
+
+To be honest, it's better approach than existing Emacs clients like [[https://github.com/manzaltu/claude-code-ide.el][claude-code-ide]]: it
+supports any AI, also it allows your to control how AI understands the context via a
+SKILL.
+
+Bash script is big and I will put everything to some repository (watch my repositories),
+but also here is the initial version of the script. It was written by AI. Let's start with
+the SKILL first.
+
+*DON'T FORGET TO RUN EMACS IN A SERVER MODE!* so ~emacsclient~ will be able to communicate
+with it:
+
+#+begin_example
+(server-start)
+#+end_example
+
+* The SKILL
+
+This is the SKILL.md, you can put it in skills/emacs-this/SKILL.md in the folder tracked
+by your AI, the content:
+
+#+begin_example
+---
+name: emacs-this
+description: Resolve what the user points at in their running Emacs ("this", "here", "this file/function/hunk/line", "what is it", "why did you remove this") when we look at code in Emacs together. Use BEFORE answering any such pointing question - read the Emacs state with .claude/emacs-tools/emacs-state.sh, then pick region > hunk (diff buffers) > line/paragraph at point.
+---
+
+## When to use
+
+The user and I look at code in the user's running Emacs (for example, a
+`*vc-diff*` or `*vc-dir*` of a change, an ediff session, a source file). The
+user writes like pointing with a finger: "this", "this one", "here", "this
+struct", "this file", "why is this removed?", "what are these .Use(...)?".
+Then "this" is NOT something from the chat: it is what the user sees in Emacs
+NOW. The point may have moved since my last look, so read the state again for
+EVERY such question (never reuse an older result).
+
+If it is not clear that we are in the "looking at Emacs" context, and the
+question has no other clear meaning, check Emacs anyway (it is read-only).
+
+## How to read the state
+
+    emacs-state.sh --emacsclient emacsclient --max-chars 0
+
+(`emacsclient` is not in PATH on this machine; the script also finds it by
+itself next to `emacs`. See `--help` for options and the JSON format.)
+Use `jq` to take only what is needed, e.g.:
+
+    ... | jq '.windows[] | select(.selected)'
+
+Use the **selected window** (`"selected": true`). Look at the other visible
+windows only if the selected one gives no answer (e.g. the user points at the
+diff but the cursor is in the control panel of ediff).
+
+## What "this" is - in this order
+
+1. **Region** (selected text): `region` is not null -> "this" is exactly the
+   selected text (`region.text`, with its file and lines).
+2. **Diff-like buffer** (vc-diff, `M-x diff`, magit, ediff A/B/C or its
+   control panel, smerge conflict): `hunk` is not null -> "this" is the hunk /
+   ediff difference / conflict. Use `hunk.line_type`, `old_line`, `new_line`
+   and the file names to find the exact line inside it. If the question is
+   about a smaller thing (a name, a call), find it on the point line or near it
+   inside the hunk.
+3. **Otherwise the point**:
+   - the **line** at point (`point.line`; the text from `paragraph.text` or
+     `visible_text`) when the question is about one thing (a name, a call, a
+     statement);
+   - the **paragraph** (`paragraph.text`) or the enclosing function/struct when
+     the question clearly means more than one line ("this function", "this
+     block", "this struct", "these lines");
+   - in `*vc-dir*`: the line at point is a **file** with its state (edited /
+     removed / added); "this file" = that file (path relative to the vc root,
+     `default-directory` of the buffer).
+
+To read the line at point when the script output is not enough:
+
+    emacsclient --eval '(with-current-buffer "<buffer>" (save-excursion
+      (goto-char (window-point (get-buffer-window (current-buffer))))
+      (buffer-substring-no-properties (line-beginning-position) (line-end-position))))'
+
+## How to answer
+
+- Start with one short sentence: what I see as "this" (buffer, file, line, the
+  text). This lets the user correct me at once if I picked the wrong thing.
+- Then answer the question. Check facts in the code/git (e.g. `git show
+  HEAD:<file>` for removed code), do not guess from the diff only.
+- File locations as absolute paths (`locations` skill).
+
+## Rules
+
+- Read-only: only `emacs-state.sh` and read-only `emacsclient --eval` forms.
+  Never move point, change buffers, windows, or anything else in the user's
+  Emacs.
+- Before sending a NEW elisp form to the user's Emacs, make sure it reads (balanced
+  parentheses), e.g. test it in `emacs -Q --batch` or on a temporary daemon
+  (`emacs -Q --daemon=es-test`, then `emacsclient -s es-test ...`, then kill it).
+#+end_example
+
+* Bash script
+
+The skill mentioned a script ~emacs-state.sh~. Btw, you can call it from the command line
+and to use it in some your own, custom scenarios. The script can be put somewhere in your
+~$PATH~ or in the directory tracked by AI, like ~emacs-tools/emacs-state.sh~. In the last
+case, maybe you will need to write the full absolute path to it in the ~SKILL.md~ file.
+The path to ~emacsclient~ optionally can be set from ~EMACSCLIENT~ environment variable.
+
+The output is: JSON.
+
+Anyway, here the script is (its initial version):
+
+#+begin_src bash :eval no
+#!/usr/bin/env bash
+# emacs-state.sh - read the state of a running Emacs (via its server) as JSON.
+#
+# It reports the visible windows: buffer, file, point (line + column), the
+# paragraph around point, the active region (selected text) and, optionally,
+# the visible text of each window. It only READS; it changes nothing in Emacs.
+#
+# Requirements: Emacs >= 28 with a running server (M-x server-start or
+# (server-start) in init.el), emacsclient, base64. jq is optional (--pretty).
+#
+# Output (JSON, one object):
+#   {
+#     "emacs_version": "30.1", "time": "2026-12-02T10:00:00+0200",
+#     "selected_window": 0,                  # index in "windows" or null
+#     "windows": [
+#       { "index": 0, "window": "#<window 3 on foo.c>", "frame": "F1",
+#         "selected": true,                  # selected window of the selected frame
+#         "frame_selected": true,            # selected window of its own frame
+#         "buffer": "foo.c", "file": "/path/foo.c" | null,
+#         "major_mode": "c-mode", "modified": false, "read_only": false,
+#         "narrowed": false, "line_count": 120,
+#         "point":        { "pos": 1234, "line": 17, "col": 4, "display_col": 8 },
+#         "window_start": { ... }, "window_end": { ... },
+#         "paragraph": { "start": {...}, "end": {...}, "text": "...", "truncated": false },
+#         "region": null | { "active": true, "rectangle": false,
+#                            "start": {...}, "end": {...}, "text": "...", "truncated": false },
+#         "hunk": null | {...},              # see "Hunk" below
+#         "vc_dir": {...},                   # only in vc-dir buffers: the entry at point
+#             { "root", "backend", "file" (relative to root), "absolute",
+#               "is_directory", "state": "edited|added|removed|unregistered|...",
+#               "marked", "marked_files": [...] }
+#         "visible_text": { "text": "...", "truncated": false }   # only with --visible-text
+#       } ...
+#     ],
+#     "buffers": [ { "name": ..., "file": ..., "modified": ... } ]  # only with --buffer-list
+#   }
+# Positions: "line" is 1-based (absolute, ignores narrowing); "col" is 0-based
+# in characters from the line start; "display_col" is the 0-based screen column
+# (tabs/wide chars expanded, like M-x what-cursor-position / current-column).
+# "pos" is the 1-based buffer position (point).
+#
+# Hunk ("hunk" field; null when point is not in a diff/conflict):
+#   kind "diff"   - diff-mode and derived modes (vc-diff, M-x diff, ...)
+#   kind "magit"  - magit diff/status buffers (hunk sections)
+#       { "kind", "old_file", "new_file", "default_directory",
+#         "header": "@@ -10,7 +10,8 @@ ...", "start", "end", "point_in_hunk",
+#         "old_start", "old_count", "new_start", "new_count",
+#         "line_type": "header|context|added|removed|no-newline-marker|other",
+#         "old_line", "new_line",            # file line numbers of the point line
+#         "text", "truncated" }              # whole hunk including the header
+#     For an "added" line old_line is the old line it is inserted before; for
+#     a "removed" line new_line is the new line it would be before.
+#   kind "ediff" (in buffer A/B/C/Ancestor) or "ediff-control" (control panel)
+#       { "kind", "buffer_type": "A"|..., "control_buffer",
+#         "number_of_differences", "current_difference", "difference_at_point",
+#         "difference_shown",                # at point, else current (1-based)
+#         "regions": { "A": {buffer,start,end,text,truncated}, "B": ..., ... } }
+#   kind "smerge" - conflict markers (when smerge-mode is loaded)
+#       { "kind", "point_in": "upper|base|lower|marker", "start", "end",
+#         "upper": {start,end,text,truncated}, "base": ...|null, "lower": ... }
+
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: emacs-state.sh [OPTIONS] [-- EXTRA_EMACSCLIENT_ARGS...]
+
+Read the state of a running Emacs as JSON (read-only).
+
+Options:
+  --frames WHICH        Windows of which frames: selected | visible (default) | all
+  --selected-only       Only the selected window
+  --no-paragraph        Do not include the paragraph around point
+  --no-region           Do not include the active region (selected text)
+  --no-hunk             Do not include the diff hunk / ediff difference /
+                        smerge conflict around point
+  --visible-text        Include the text shown in each window
+  --buffer-list         Also list all buffers (except internal ones, " *...")
+  --max-chars N         Max characters for each text field (default 4000; 0 = no limit)
+  -s, --socket-name S   Emacs server socket name or path (emacsclient -s)
+  -f, --server-file F   Emacs server file for TCP servers (emacsclient -f)
+  --emacsclient PATH    emacsclient to use (default: $EMACSCLIENT or emacsclient
+                        from PATH or next to the 'emacs' found in PATH)
+  --timeout SEC         Give up after SEC seconds (default 10)
+  --pretty              Pretty-print with jq (if installed)
+  -h, --help            Show this help
+
+Examples:
+  emacs-state.sh --pretty
+  emacs-state.sh --selected-only | jq -r '.windows[0].paragraph.text'
+  emacs-state.sh --no-paragraph | jq -r '.windows[] | "\(.buffer):\(.point.line):\(.point.col)"'
+  emacs-state.sh | jq -r '.windows[] | select(.region) | .region.text'
+
+Exit codes: 0 ok, 1 Emacs/emacsclient error, 2 bad arguments.
+EOF
+}
+
+frames=visible
+selected_only=nil
+paragraph=t
+region=t
+hunk=t
+visible_text=nil
+buffer_list=nil
+max_chars=4000
+timeout_sec=10
+pretty=0
+emacsclient="${EMACSCLIENT:-}"
+ec_args=()
+
+die() { echo "emacs-state.sh: $*" >&2; exit 2; }
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --frames)        [[ $# -ge 2 ]] || die "--frames needs a value"; frames="$2"; shift 2 ;;
+    --frames=*)      frames="${1#*=}"; shift ;;
+    --selected-only) selected_only=t; shift ;;
+    --no-paragraph)  paragraph=nil; shift ;;
+    --no-region)     region=nil; shift ;;
+    --no-hunk)       hunk=nil; shift ;;
+    --visible-text)  visible_text=t; shift ;;
+    --buffer-list)   buffer_list=t; shift ;;
+    --max-chars)     [[ $# -ge 2 ]] || die "--max-chars needs a value"; max_chars="$2"; shift 2 ;;
+    --max-chars=*)   max_chars="${1#*=}"; shift ;;
+    -s|--socket-name) [[ $# -ge 2 ]] || die "$1 needs a value"; ec_args+=(-s "$2"); shift 2 ;;
+    --socket-name=*) ec_args+=(-s "${1#*=}"); shift ;;
+    -f|--server-file) [[ $# -ge 2 ]] || die "$1 needs a value"; ec_args+=(-f "$2"); shift 2 ;;
+    --server-file=*) ec_args+=(-f "${1#*=}"); shift ;;
+    --emacsclient)   [[ $# -ge 2 ]] || die "--emacsclient needs a value"; emacsclient="$2"; shift 2 ;;
+    --emacsclient=*) emacsclient="${1#*=}"; shift ;;
+    --timeout)       [[ $# -ge 2 ]] || die "--timeout needs a value"; timeout_sec="$2"; shift 2 ;;
+    --timeout=*)     timeout_sec="${1#*=}"; shift ;;
+    --pretty)        pretty=1; shift ;;
+    -h|--help)       usage; exit 0 ;;
+    --)              shift; ec_args+=("$@"); break ;;
+    *)               die "unknown option: $1 (see --help)" ;;
+  esac
+done
+
+[[ "$max_chars" =~ ^[0-9]+$ ]] || die "--max-chars must be a number"
+[[ "$timeout_sec" =~ ^[0-9]+$ ]] || die "--timeout must be a number"
+case "$frames" in
+  selected) frames_lisp=nil ;;
+  visible)  frames_lisp="'visible" ;;
+  all)      frames_lisp=t ;;
+  *) die "--frames must be selected, visible or all" ;;
+esac
+
+# Find emacsclient: given, in PATH, or next to the real 'emacs' binary.
+if [[ -z "$emacsclient" ]]; then
+  if command -v emacsclient >/dev/null 2>&1; then
+    emacsclient=emacsclient
+  elif emacs_bin="$(command -v emacs 2>/dev/null)"; then
+    cand="$(dirname "$(readlink -f "$emacs_bin")")/emacsclient"
+    [[ -x "$cand" ]] && emacsclient="$cand"
+  fi
+fi
+[[ -n "$emacsclient" ]] || { echo "emacs-state.sh: emacsclient not found (use --emacsclient PATH)" >&2; exit 1; }
+
+# Elisp. Bash fills only the validated settings in the first `let`.
+read -r -d '' ELISP <<'LISP' || true
+(let* ((es-frames @FRAMES@)
+       (es-selected-only @SELECTED_ONLY@)
+       (es-paragraph @PARAGRAPH@)
+       (es-region @REGION@)
+       (es-hunk-p @HUNK@)
+       (es-visible @VISIBLE@)
+       (es-buffer-list @BUFFER_LIST@)
+       (es-max @MAX_CHARS@)
+       (es-bool (lambda (x) (if x t :false)))
+       (es-str (lambda (s) (if s (format "%s" s) :null)))
+       ;; Text field with truncation; raw bytes are replaced so JSON stays valid.
+       (es-text (lambda (s)
+                  (let* ((trunc (and (> es-max 0) (> (length s) es-max)))
+                         (s (if trunc (substring s 0 es-max) s)))
+                    (setq s (replace-regexp-in-string "[\x3fff80-\x3fffff]" "?" s t t))
+                    (list :text s :truncated (if trunc t :false)))))
+       (es-pos (lambda (pos)
+                 (save-excursion
+                   (save-restriction
+                     (widen)
+                     (goto-char pos)
+                     (list :pos pos
+                           :line (line-number-at-pos pos t)
+                           :col (- pos (line-beginning-position))
+                           :display_col (current-column))))))
+       ;; Unified-diff hunk: BEG = start of the "@@" header line, END = hunk end.
+       ;; Computes old/new file line numbers of the line at PT.
+       (es-udiff (lambda (beg end pt)
+                   (save-excursion
+                     (goto-char beg)
+                     (let* ((header (buffer-substring-no-properties
+                                     (line-beginning-position) (line-end-position)))
+                            (m (string-match
+                                "^@@ -\\([0-9]+\\)\\(?:,\\([0-9]+\\)\\)? \\+\\([0-9]+\\)\\(?:,\\([0-9]+\\)\\)? @@"
+                                header))
+                            (num (lambda (g dflt) (if (match-string g header)
+                                                      (string-to-number (match-string g header))
+                                                    dflt)))
+                            (os (and m (funcall num 1 nil))) (oc (and m (funcall num 2 1)))
+                            (ns (and m (funcall num 3 nil))) (nc (and m (funcall num 4 1)))
+                            (old os) (new ns) (type "header"))
+                       (when (and m (> pt (line-end-position)) (< pt end))
+                         (forward-line 1)
+                         (while (and (< (line-end-position) pt) (< (point) end))
+                           (pcase (char-after)
+                             (?\s (setq old (1+ old) new (1+ new)))
+                             (?- (setq old (1+ old)))
+                             (?+ (setq new (1+ new))))
+                           (forward-line 1))
+                         (setq type (pcase (char-after)
+                                      (?\s "context") (?- "removed") (?+ "added")
+                                      (?\\ "no-newline-marker") (_ "other"))))
+                       (append (list :header header
+                                     :start (funcall es-pos beg)
+                                     :end (funcall es-pos end)
+                                     :point_in_hunk (if (and (>= pt beg) (< pt end)) t :false)
+                                     :old_start (or os :null) :old_count (or oc :null)
+                                     :new_start (or ns :null) :new_count (or nc :null)
+                                     :line_type (if m type :null)
+                                     :old_line (if (and m (not (equal type "header"))) old :null)
+                                     :new_line (if (and m (not (equal type "header"))) new :null))
+                               (funcall es-text (buffer-substring-no-properties beg end)))))))
+       ;; File names from the "--- a/x" / "+++ b/x" lines above BEG.
+       (es-udiff-files (lambda (beg)
+                         (save-excursion
+                           (goto-char beg)
+                           (let ((clean (lambda (s) (car (split-string s "\t"))))
+                                 new old)
+                             (when (re-search-backward "^\\+\\+\\+ \\(.*\\)$" nil t)
+                               (setq new (funcall clean (match-string-no-properties 1)))
+                               (forward-line -1)
+                               (when (looking-at "^--- \\(.*\\)$")
+                                 (setq old (funcall clean (match-string-no-properties 1)))))
+                             (list :old_file (or old :null) :new_file (or new :null))))))
+       ;; ediff: W's buffer is buffer A/B/C/Ancestor or the control panel of a session.
+       (es-ediff
+        (lambda (b pt)
+          (let (res)
+            (dolist (cb (buffer-list))
+              (when (and (not res) (eq (buffer-local-value 'major-mode cb) 'ediff-mode))
+                (with-current-buffer cb
+                  (let* ((types (list (cons "A" ediff-buffer-A) (cons "B" ediff-buffer-B)
+                                      (cons "C" ediff-buffer-C)
+                                      (cons "Ancestor" (bound-and-true-p ediff-ancestor-buffer))))
+                         (mytype (car (rassq b types)))
+                         (control (eq b cb)))
+                    (when (or mytype control)
+                      (let* ((n (or ediff-number-of-differences 0))
+                             (cur (or ediff-current-difference -1))
+                             (cur-ok (and (>= cur 0) (< cur n)))
+                             (ov (lambda (ty i)
+                                   (let* ((sym (intern (format "ediff-difference-vector-%s" ty)))
+                                          (vec (and (boundp sym) (symbol-value sym))))
+                                     (and (vectorp vec) (< i (length vec))
+                                          (aref (aref vec i) 0)))))
+                             (at nil) shown regs)
+                        (when mytype
+                          (dotimes (i n)
+                            (let ((o (funcall ov mytype i)))
+                              (when (and (not at) o (overlay-buffer o)
+                                         (>= pt (overlay-start o)) (<= pt (overlay-end o)))
+                                (setq at i)))))
+                        (setq shown (or at (and cur-ok cur)))
+                        (when shown
+                          (dolist (ty types)
+                            (let ((o (and (cdr ty) (buffer-live-p (cdr ty))
+                                          (funcall ov (car ty) shown))))
+                              (when (and o (overlay-buffer o))
+                                (setq regs
+                                      (append regs
+                                              (list (intern (concat ":" (car ty)))
+                                                    (with-current-buffer (overlay-buffer o)
+                                                      (append (list :buffer (buffer-name)
+                                                                    :start (funcall es-pos (overlay-start o))
+                                                                    :end (funcall es-pos (overlay-end o)))
+                                                              (funcall es-text
+                                                                       (buffer-substring-no-properties
+                                                                        (overlay-start o) (overlay-end o))))))))))))
+                        (setq res (list :kind (if control "ediff-control" "ediff")
+                                        :buffer_type (or mytype :null)
+                                        :control_buffer (buffer-name cb)
+                                        :number_of_differences n
+                                        :current_difference (if cur-ok (1+ cur) :null)
+                                        :difference_at_point (if at (1+ at) :null)
+                                        :difference_shown (if shown (1+ shown) :null)
+                                        :regions (or regs :null)))))))))
+            res)))
+       ;; The diff hunk / conflict around PT in the current buffer, or nil.
+       (es-hunk
+        (lambda (b pt)
+          (or
+           (funcall es-ediff b pt)
+           ;; magit (sections)
+           (and (fboundp 'magit-section-at)
+                (derived-mode-p 'magit-mode)
+                (let ((s (save-excursion (goto-char pt) (magit-section-at pt))))
+                  (while (and s (not (eq (eieio-oref s 'type) 'hunk)))
+                    (setq s (eieio-oref s 'parent)))
+                  (when s
+                    (let* ((p (eieio-oref s 'parent))
+                           (file (and p (eq (eieio-oref p 'type) 'file) (eieio-oref p 'value))))
+                      (append (list :kind "magit"
+                                    :old_file :null
+                                    :new_file (if (stringp file) file :null)
+                                    :default_directory default-directory)
+                              (funcall es-udiff
+                                       (let ((x (eieio-oref s 'start))) (if (markerp x) (marker-position x) x))
+                                       (let ((x (eieio-oref s 'end))) (if (markerp x) (marker-position x) x))
+                                       pt))))))
+           ;; diff-mode and derived modes (vc-diff, M-x diff, ...)
+           (and (derived-mode-p 'diff-mode)
+                (condition-case nil
+                    (save-excursion
+                      (goto-char pt)
+                      (diff-beginning-of-hunk t)
+                      (let* ((beg (point))
+                             (end (progn (diff-end-of-hunk) (point))))
+                        (append (list :kind "diff")
+                                (funcall es-udiff-files beg)
+                                (list :default_directory default-directory)
+                                (funcall es-udiff beg end pt))))
+                  (error nil)))
+           ;; smerge conflict markers (<<<<<<< ======= >>>>>>>)
+           (and (featurep 'smerge-mode)
+                (condition-case nil
+                    (save-excursion
+                      (goto-char pt)
+                      (smerge-match-conflict)
+                      (let ((part (lambda (g)
+                                    (if (match-beginning g)
+                                        (append (list :start (funcall es-pos (match-beginning g))
+                                                      :end (funcall es-pos (match-end g)))
+                                                (funcall es-text (match-string-no-properties g)))
+                                      :null)))
+                            (where (cond ((and (match-beginning 1) (<= (match-beginning 1) pt (match-end 1))) "upper")
+                                         ((and (match-beginning 2) (<= (match-beginning 2) pt (match-end 2))) "base")
+                                         ((and (match-beginning 3) (<= (match-beginning 3) pt (match-end 3))) "lower")
+                                         (t "marker"))))
+                        (list :kind "smerge"
+                              :point_in (funcall es-str where)
+                              :start (funcall es-pos (match-beginning 0))
+                              :end (funcall es-pos (match-end 0))
+                              :upper (funcall part 1)
+                              :base (funcall part 2)
+                              :lower (funcall part 3))))
+                  (error nil))))))
+       (sel (selected-window))
+       (wins (if es-selected-only (list sel)
+               (window-list-1 (frame-first-window (selected-frame)) nil es-frames)))
+       (i -1) (sel-index :null) (parts nil))
+  (dolist (w wins)
+    (setq i (1+ i))
+    (when (eq w sel) (setq sel-index i))
+    (push
+     (condition-case err
+         (let ((b (window-buffer w)))
+           (with-current-buffer b
+             (let* ((pt (window-point w))
+                    (obj (list :index i
+                               :window (format "%s" w)
+                               :frame (format "%s" (frame-parameter (window-frame w) 'name))
+                               :selected (funcall es-bool (eq w sel))
+                               :frame_selected (funcall es-bool
+                                                        (eq w (frame-selected-window (window-frame w))))
+                               :buffer (buffer-name b)
+                               :file (funcall es-str (buffer-file-name b))
+                               :major_mode (symbol-name major-mode)
+                               :modified (funcall es-bool (buffer-modified-p b))
+                               :read_only (funcall es-bool buffer-read-only)
+                               :narrowed (funcall es-bool (buffer-narrowed-p))
+                               :line_count (save-restriction (widen) (count-lines (point-min) (point-max)))
+                               :point (funcall es-pos pt)
+                               :window_start (funcall es-pos (window-start w))
+                               :window_end (funcall es-pos (min (point-max) (window-end w))))))
+               (when es-paragraph
+                 (setq obj
+                       (append obj
+                               (list :paragraph
+                                     (condition-case nil
+                                         (save-excursion
+                                           (goto-char pt)
+                                           (let* ((end (progn (forward-paragraph) (point)))
+                                                  (beg (progn (backward-paragraph) (point))))
+                                             (when (> beg pt) (setq beg (line-beginning-position)))
+                                             (append (list :start (funcall es-pos beg)
+                                                           :end (funcall es-pos end))
+                                                     (funcall es-text
+                                                              (buffer-substring-no-properties beg end)))))
+                                       (error :null))))))
+               (when es-region
+                 (setq obj
+                       (append obj
+                               (list :region
+                                     (let ((m (mark t)))
+                                       (if (and mark-active m transient-mark-mode)
+                                           (let ((beg (min m pt)) (end (max m pt)))
+                                             (append (list :active t
+                                                           :rectangle (funcall es-bool
+                                                                               (bound-and-true-p rectangle-mark-mode))
+                                                           :start (funcall es-pos beg)
+                                                           :end (funcall es-pos end))
+                                                     (funcall es-text
+                                                              (buffer-substring-no-properties beg end))))
+                                         :null))))))
+               (when es-hunk-p
+                 (setq obj
+                       (append obj
+                               (list :hunk
+                                     (or (condition-case e (funcall es-hunk b pt)
+                                           (error (list :error (error-message-string e))))
+                                         :null)))))
+               (when (derived-mode-p 'vc-dir-mode)
+                 (setq obj
+                       (append obj
+                               (list :vc_dir
+                                     (condition-case e
+                                         (let* ((node (ewoc-locate vc-ewoc pt))
+                                                (fi (and node (ewoc-data node)))
+                                                (name (and fi (vc-dir-fileinfo->name fi))))
+                                           (list :root default-directory
+                                                 :backend (funcall es-str (bound-and-true-p vc-dir-backend))
+                                                 :file (funcall es-str name)
+                                                 :absolute (if name (expand-file-name name default-directory) :null)
+                                                 :is_directory (funcall es-bool
+                                                                        (and fi (vc-dir-fileinfo->directory fi)))
+                                                 :state (funcall es-str (and fi (vc-dir-fileinfo->state fi)))
+                                                 :marked (funcall es-bool
+                                                                  (and fi (vc-dir-fileinfo->marked fi)))
+                                                 :marked_files
+                                                 (vconcat
+                                                  (mapcar (lambda (f) (file-relative-name f default-directory))
+                                                          (ignore-errors (vc-dir-marked-files))))))
+                                       (error (list :error (error-message-string e))))))))
+               (when es-visible
+                 (setq obj
+                       (append obj
+                               (list :visible_text
+                                     (funcall es-text
+                                              (buffer-substring-no-properties
+                                               (window-start w)
+                                               (min (point-max) (window-end w))))))))
+               (json-serialize obj))))
+       (error (json-serialize (list :index i :window (format "%s" w)
+                                    :error (error-message-string err)))))
+     parts))
+  (let ((json
+         (concat "{"
+                 "\"emacs_version\":" (json-serialize emacs-version)
+                 ",\"time\":" (json-serialize (format-time-string "%FT%T%z"))
+                 ",\"selected_window\":" (if (eq sel-index :null) "null" (number-to-string sel-index))
+                 ",\"windows\":[" (mapconcat #'identity (nreverse parts) ",") "]"
+                 (if es-buffer-list
+                     (concat ",\"buffers\":"
+                             (json-serialize
+                              (vconcat
+                               (delq nil
+                                     (mapcar (lambda (b)
+                                               (let ((n (buffer-name b)))
+                                                 (unless (string-prefix-p " " n)
+                                                   (list :name n
+                                                         :file (funcall es-str (buffer-file-name b))
+                                                         :modified (funcall es-bool (buffer-modified-p b))))))
+                                             (buffer-list))))))
+                   "")
+                 "}")))
+    (base64-encode-string (encode-coding-string json 'utf-8 t) t)))
+LISP
+
+ELISP="${ELISP//@FRAMES@/$frames_lisp}"
+ELISP="${ELISP//@SELECTED_ONLY@/$selected_only}"
+ELISP="${ELISP//@PARAGRAPH@/$paragraph}"
+ELISP="${ELISP//@REGION@/$region}"
+ELISP="${ELISP//@HUNK@/$hunk}"
+ELISP="${ELISP//@VISIBLE@/$visible_text}"
+ELISP="${ELISP//@BUFFER_LIST@/$buffer_list}"
+ELISP="${ELISP//@MAX_CHARS@/$max_chars}"
+
+run_ec() {
+  if command -v timeout >/dev/null 2>&1 && [[ "$timeout_sec" -gt 0 ]]; then
+    timeout "$timeout_sec" "$emacsclient" "${ec_args[@]}" --eval "$ELISP"
+  else
+    "$emacsclient" "${ec_args[@]}" --eval "$ELISP"
+  fi
+}
+
+if ! out="$(run_ec)"; then
+  echo "emacs-state.sh: emacsclient failed (is the Emacs server running? M-x server-start)" >&2
+  exit 1
+fi
+
+# emacsclient prints the result as a Lisp string: "BASE64". Strip the quotes.
+out="${out//$'\n'/}"
+out="${out#\"}"
+out="${out%\"}"
+json="$(printf '%s' "$out" | base64 -d)" || { echo "emacs-state.sh: cannot decode Emacs output" >&2; exit 1; }
+
+if [[ "$pretty" -eq 1 ]] && command -v jq >/dev/null 2>&1; then
+  printf '%s\n' "$json" | jq .
+else
+  printf '%s\n' "$json"
+fi
+#+end_src

@@ -1,0 +1,1007 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+<!-- 2026-12-04 Fri 09:41 -->
+<meta http-equiv="Content-Type" content="text/html;charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Emacs and AI</title>
+<meta name="description" content="How to use AI CLI tools with Emacs" />
+<meta name="keywords" content="AI,CLI,Emacs" />
+<meta name="generator" content="Org Mode" />
+<style>
+:root {
+  color-scheme: dark;
+  --stroke-color: #FF8000;
+  /* theme attributes: */
+  --background-color: black;
+  --color: #FF8000;
+  --border-color: #FF8000;
+  --code-background-color: #FF8000;
+  --code-color: black;
+  --link-color: #FF8000;
+  --syn-selection-background-color: #FF8000;
+  --syn-selection-color: black;
+  --syn-builtin-color: #00FFFF;
+  --syn-comment-color: grey;
+  --syn-doc-color: grey;
+  --syn-function-name-color: #FF8000;
+  --syn-keyword-color: #FF8000;
+  --syn-string-color: fuchsia;
+  --syn-type-color: #00FFFF;
+  --syn-variable-name-color: #FF8000;
+  --syn-constant-color: #00FFFF;
+}
+html.light {
+  color-scheme: light;
+  --stroke-color: black;
+  /* theme attributes: */
+  --background-color: white;
+  --color: black;
+  --border-color: black;
+  --code-background-color: black;
+  --code-color: white;
+  --link-color: black;
+  --syn-selection-background-color: black;
+  --syn-selection-color: white;
+  --syn-builtin-color: #0000CF;
+  --syn-comment-color: grey;
+  --syn-doc-color: grey;
+  --syn-function-name-color: black;
+  --syn-keyword-color: black;
+  --syn-string-color: fuchsia;
+  --syn-type-color: #0000CF;
+  --syn-variable-name-color: black;
+  --syn-constant-color: #0000CF;
+}
+body {
+  font-family: monospace,  sans-serif;
+  color-scheme: light dark;
+  color: var(--color);
+  background-color: var(--background-color);
+}
+#theme-toggle {
+  /*float: right;*/
+  cursor: pointer;
+  user-select: none;
+  font-size: 1.2em;
+  margin-left: 10px;
+}
+svg {
+  background: transparent !important;
+  color: var(--color);
+}
+h1, h2, h3, h4 {
+  display: inline-block;
+  border-bottom: 2px dashed var(--border-color);
+  padding-bottom: 0.1em;
+}
+a:link, a:visited {
+  color: var(--link-color);
+  text-decoration: underlined;
+}
+div {
+  padding: 0;
+  margin: 0;
+}
+code {
+  background-color: var(--code-background-color);
+  border: 1px solid var(--border-color);
+  color: var(--code-color);
+  padding: 1px;
+  font-family: monospace;
+}
+pre, .verse {
+  display: inline-block;
+  border: 1px solid var(--border-color);
+  padding: 10px;
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: monospace;
+}
+blockquote {
+    border-left: 5px solid;
+    padding-left: 1em;
+    margin-left: 2em;
+    font-style: italic;
+}
+#table-of-contents h2 { display: none; }
+.verse br { display: none; }
+.verse::before {
+  content: "";
+  display: block;
+  margin-top: -1lh; /* better than -1em if supported */
+}
+table {
+  border-collapse: collapse;
+  border: 1px solid var(--border-color);
+}
+th, td {
+  border: 1px solid var(--border-color);
+  padding: 5px;
+}
+.org-src-name {
+  display: block;
+  font-style: italic;
+  font-size: 0.85em;
+}
+/* SYNTAX HIGHLIGHT */
+::selection {
+  background: var(--syn-selection-background-color);
+  color: var(--syn-selection-color);
+}
+.org-builtin {
+  color: var(--syn-builtin-color);
+}
+.org-comment {
+  color: var(--syn-comment-color);
+}
+.org-doc {
+  color: var(--syn-doc-color);
+  font-style: italic;
+}
+.org-function-name {
+  color: var(--syn-function-name-color);
+  font-weight: bold;
+}
+.org-keyword {
+  color: var(--syn-keyword-color);
+  font-weight: bold;
+}
+.org-string {
+  color: var(--syn-string-color);
+}
+.org-type {
+  color: var(--syn-type-color);
+}
+.org-variable-name {
+  color: var(--syn-variable-name-color);
+}
+.org-constant {
+  color: var(--syn-constant-color);
+}
+h2.footnotes {
+  border-style: none;
+  border-width: 2px;
+  font-style: italic;
+  font-size: 0.7em;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+#footnotes {
+  border-top: 2px solid;
+  margin: 2em 0 0 1em;
+}
+.footdef {
+  margin: 1.2em;
+  font-style: italic;
+}
+.footpara {
+  display: inline;
+}
+/* STYLES FOR PRINTING */
+@media print {
+  :root {
+    color-scheme: light;
+    --stroke-color: black;
+    padding: 1px;
+    font-size: 11pt;
+  }
+  svg {
+    background: transparent !important;
+    stroke: black !important;
+    fill: black !important;
+    color: black;
+  }
+  nav { display: none; }
+  body {
+    font-family: monospace,  sans-serif;
+    color-scheme: light;
+    color: black;
+    background-color: white;
+    padding: 1px;
+  }
+  h1, h2, h3, h4 {
+    display: inline-block;
+    border-bottom: 2px dashed black;
+    padding-bottom: 0.1em;
+  }
+  a:link, a:visited {
+    color: black;
+    text-decoration: underlined;
+  }
+  div {
+    padding: 0;
+    margin: 0;
+  }
+  code {
+    border: 1px solid black;
+    color: black;
+    padding: 1px;
+    font-family: monospace;
+  }
+  pre, .verse {
+    color: black !important;
+    background-color:: white !important;
+    display: inline-block;
+    border: 1px solid black;
+    padding: 10px;
+    margin: 0;
+    white-space: pre-wrap;
+    font-family: monospace;
+  }
+  pre *, .verse * {
+    color: black !important;
+    background-color:: white !important;
+  }
+  blockquote {
+      border-left: 5px solid;
+      padding-left: 1em;
+      margin-left: 2em;
+      font-style: italic;
+  }
+  #table-of-contents h2 { display: none; }
+  .verse br { display: none; }
+  .verse::before {
+    content: "";
+    display: block;
+    margin-top: -1lh;
+  }
+  table {
+    border-collapse: collapse;
+    border: 1px solid black;
+  }
+  th, td {
+    border: 1px solid black;
+    padding: 5px;
+  }
+  .org-src-name {
+    display: block;
+    font-style: italic;
+    font-size: 0.85em;
+  }
+  h2.footnotes {
+    border-style: none;
+    border-width: 2px;
+    font-style: italic;
+    font-size: 0.7em;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+  #footnotes {
+    border-top: 2px solid;
+    margin: 2em 0 0 1em;
+  }
+  .footdef {
+    margin: 1.2em;
+    font-style: italic;
+  }
+  .footpara {
+    display: inline;
+  }
+}
+</style>
+<!-- Theme support... -->
+<script>
+(function () {
+  const theme = localStorage.getItem("theme") || "dark";
+  if (theme === "light") {
+    document.documentElement.classList.add("light");
+  }
+})();
+function toggleTheme() {
+  const root = document.documentElement;
+  const isLight = root.classList.toggle("light");
+  localStorage.setItem("theme", isLight ? "light" : "dark");
+}
+</script>
+</head>
+<body>
+<div id="preamble" class="status">
+<nav>
+<span id="theme-toggle" onclick="toggleTheme()" title="Click to toggle the theme (light/dark)">◒</span>
+[<a href="../cv.html">CV</a>]
+[<a href="../index.html">Sitemap</a>]
+[<a href="https://github.com/disco85/">Github</a>]
+</nav>
+</div>
+<div id="content" class="content">
+<h1 class="title">Emacs and AI</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#orgde3a2e7">Functionality</a></li>
+<li><a href="#orgff7c982">The SKILL</a></li>
+<li><a href="#orgc47915b">Bash script</a></li>
+</ul>
+</div>
+</div>
+<p>
+Before, in the post <a href="./Split_Terminal.html">Split Terminal</a> I demonstrated a way how to work with AI using
+<a href="https://gnome-terminator.org/">GNOME Terminator</a>: in one terminal you start AI command line client, like Claude CLI and in
+the second terminal you open Emacs and when Claude write you Git hashes, paths, locations
+in paths, directories, etc - you can click on them (open them) in the Emacs. GNOME
+Terminator is a terminal multiplexer. So, it's a way to communicate from AI CLI to Emacs.
+</p>
+
+<p>
+In this post I will tell you how to set up opposite direction's communication, from Emacs
+to AI CLI. Yes, you can use a special Emacs packages for it (or to switch to VSCode) but
+this way allows you to use ANY AI client. With Emacs. The idea is scallable so you can
+write something like this for Vim and similar editors.
+</p>
+<div id="outline-container-orgde3a2e7" class="outline-2">
+<h2 id="orgde3a2e7">Functionality</h2>
+<div class="outline-text-2" id="text-orgde3a2e7">
+<p>
+Everything is implemented in 2 components: a Bash script and in a SKILLS file. The approach
+allows you to talk to AI as if AI were seeing exactly the same things that you see in an
+Emacs instance open in another terminal. You can literally ask AI:
+</p>
+
+<ul class="org-ul">
+<li>to put the point (aka cursor) somewhere inside some function and to say: "What do you
+think about this function? Why is it implemented in this way?"</li>
+<li>to put the point somewhere and to ask AI: "What do you think about this line?"</li>
+<li>to put the point somewhere and to ask AI: "Here, the call of this function - is it
+needed?"</li>
+<li>to mark some region and to ask AI to explain you the marked text</li>
+<li>to put the point on some file in Dired and to ask AI why this file is here?</li>
+<li>to put the point in the diff (vc-diff/ediff) buffer and to ask AI: "Why this change is
+here?"</li>
+<li>etc</li>
+</ul>
+
+<p>
+Yes, AI will understand the context and to be able to talk about a specific/one change in
+the file, about a particular word where your point is, about a particular line where your
+point is, about a file, function in the file, file in Dired, etc.
+</p>
+
+<p>
+<b>NOW YOU DON'T NEED TO COPY-PASTE FROM EMACS TO AI CLI - CLI SEES AND UNDERSTANDS THE CONTEXT</b>
+</p>
+
+<p>
+To be honest, it's better approach than existing Emacs clients like <a href="https://github.com/manzaltu/claude-code-ide.el">claude-code-ide</a>: it
+supports any AI, also it allows your to control how AI understands the context via a
+SKILL.
+</p>
+
+<p>
+Bash script is big and I will put everything to some repository (watch my repositories),
+but also here is the initial version of the script. It was written by AI. Let's start with
+the SKILL first.
+</p>
+
+<p>
+<b>DON'T FORGET TO RUN EMACS IN A SERVER MODE!</b> so <code>emacsclient</code> will be able to communicate
+with it:
+</p>
+
+<pre class="example" id="orgeb6a969">
+(server-start)
+</pre>
+</div>
+</div>
+<div id="outline-container-orgff7c982" class="outline-2">
+<h2 id="orgff7c982">The SKILL</h2>
+<div class="outline-text-2" id="text-orgff7c982">
+<p>
+This is the SKILL.md, you can put it in skills/emacs-this/SKILL.md in the folder tracked
+by your AI, the content:
+</p>
+
+<pre class="example" id="orgb73527b">
+---
+name: emacs-this
+description: Resolve what the user points at in their running Emacs ("this", "here", "this file/function/hunk/line", "what is it", "why did you remove this") when we look at code in Emacs together. Use BEFORE answering any such pointing question - read the Emacs state with .claude/emacs-tools/emacs-state.sh, then pick region &gt; hunk (diff buffers) &gt; line/paragraph at point.
+---
+
+## When to use
+
+The user and I look at code in the user's running Emacs (for example, a
+`*vc-diff*` or `*vc-dir*` of a change, an ediff session, a source file). The
+user writes like pointing with a finger: "this", "this one", "here", "this
+struct", "this file", "why is this removed?", "what are these .Use(...)?".
+Then "this" is NOT something from the chat: it is what the user sees in Emacs
+NOW. The point may have moved since my last look, so read the state again for
+EVERY such question (never reuse an older result).
+
+If it is not clear that we are in the "looking at Emacs" context, and the
+question has no other clear meaning, check Emacs anyway (it is read-only).
+
+## How to read the state
+
+    emacs-state.sh --emacsclient emacsclient --max-chars 0
+
+(`emacsclient` is not in PATH on this machine; the script also finds it by
+itself next to `emacs`. See `--help` for options and the JSON format.)
+Use `jq` to take only what is needed, e.g.:
+
+    ... | jq '.windows[] | select(.selected)'
+
+Use the **selected window** (`"selected": true`). Look at the other visible
+windows only if the selected one gives no answer (e.g. the user points at the
+diff but the cursor is in the control panel of ediff).
+
+## What "this" is - in this order
+
+1. **Region** (selected text): `region` is not null -&gt; "this" is exactly the
+   selected text (`region.text`, with its file and lines).
+2. **Diff-like buffer** (vc-diff, `M-x diff`, magit, ediff A/B/C or its
+   control panel, smerge conflict): `hunk` is not null -&gt; "this" is the hunk /
+   ediff difference / conflict. Use `hunk.line_type`, `old_line`, `new_line`
+   and the file names to find the exact line inside it. If the question is
+   about a smaller thing (a name, a call), find it on the point line or near it
+   inside the hunk.
+3. **Otherwise the point**:
+   - the **line** at point (`point.line`; the text from `paragraph.text` or
+     `visible_text`) when the question is about one thing (a name, a call, a
+     statement);
+   - the **paragraph** (`paragraph.text`) or the enclosing function/struct when
+     the question clearly means more than one line ("this function", "this
+     block", "this struct", "these lines");
+   - in `*vc-dir*`: the line at point is a **file** with its state (edited /
+     removed / added); "this file" = that file (path relative to the vc root,
+     `default-directory` of the buffer).
+
+To read the line at point when the script output is not enough:
+
+    emacsclient --eval '(with-current-buffer "&lt;buffer&gt;" (save-excursion
+      (goto-char (window-point (get-buffer-window (current-buffer))))
+      (buffer-substring-no-properties (line-beginning-position) (line-end-position))))'
+
+## How to answer
+
+- Start with one short sentence: what I see as "this" (buffer, file, line, the
+  text). This lets the user correct me at once if I picked the wrong thing.
+- Then answer the question. Check facts in the code/git (e.g. `git show
+  HEAD:&lt;file&gt;` for removed code), do not guess from the diff only.
+- File locations as absolute paths (`locations` skill).
+
+## Rules
+
+- Read-only: only `emacs-state.sh` and read-only `emacsclient --eval` forms.
+  Never move point, change buffers, windows, or anything else in the user's
+  Emacs.
+- Before sending a NEW elisp form to the user's Emacs, make sure it reads (balanced
+  parentheses), e.g. test it in `emacs -Q --batch` or on a temporary daemon
+  (`emacs -Q --daemon=es-test`, then `emacsclient -s es-test ...`, then kill it).
+</pre>
+</div>
+</div>
+<div id="outline-container-orgc47915b" class="outline-2">
+<h2 id="orgc47915b">Bash script</h2>
+<div class="outline-text-2" id="text-orgc47915b">
+<p>
+The skill mentioned a script <code>emacs-state.sh</code>. Btw, you can call it from the command line
+and to use it in some your own, custom scenarios. The script can be put somewhere in your
+<code>$PATH</code> or in the directory tracked by AI, like <code>emacs-tools/emacs-state.sh</code>. In the last
+case, maybe you will need to write the full absolute path to it in the <code>SKILL.md</code> file.
+The path to <code>emacsclient</code> optionally can be set from <code>EMACSCLIENT</code> environment variable.
+</p>
+
+<p>
+The output is: JSON.
+</p>
+
+<p>
+Anyway, here the script is (its initial version):
+</p>
+
+<div class="org-src-container">
+<pre class="src src-bash"><span class="org-comment-delimiter">#</span><span class="org-comment">!/usr/bin/</span><span class="org-keyword">env</span><span class="org-comment"> bash
+</span><span class="org-comment-delimiter"># </span><span class="org-comment">emacs-state.sh - read the state of a running Emacs (via its server) as JSON.
+</span><span class="org-comment-delimiter">#</span><span class="org-comment">
+</span><span class="org-comment-delimiter"># </span><span class="org-comment">It reports the visible windows: buffer, file, point (line + column), the
+</span><span class="org-comment-delimiter"># </span><span class="org-comment">paragraph around point, the active region (selected text) and, optionally,
+</span><span class="org-comment-delimiter"># </span><span class="org-comment">the visible text of each window. It only READS; it changes nothing in Emacs.
+</span><span class="org-comment-delimiter">#</span><span class="org-comment">
+</span><span class="org-comment-delimiter"># </span><span class="org-comment">Requirements: Emacs &gt;= 28 with a running server (M-x server-start or
+</span><span class="org-comment-delimiter"># </span><span class="org-comment">(server-start) in init.el), emacsclient, base64. jq is optional (--pretty).
+</span><span class="org-comment-delimiter">#</span><span class="org-comment">
+</span><span class="org-comment-delimiter"># </span><span class="org-comment">Output (JSON, one object):
+</span><span class="org-comment-delimiter">#   </span><span class="org-comment">{
+</span><span class="org-comment-delimiter">#     </span><span class="org-comment">"emacs_version": "30.1", "time": "2026-12-02T10:00:00+0200",
+</span><span class="org-comment-delimiter">#     </span><span class="org-comment">"selected_window": 0,                  # index in "windows" or null
+</span><span class="org-comment-delimiter">#     </span><span class="org-comment">"windows": [
+</span><span class="org-comment-delimiter">#       </span><span class="org-comment">{ "index": 0, "window": "#&lt;window 3 on foo.c&gt;", "frame": "F1",
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"selected": true,                  # selected window of the selected frame
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"frame_selected": true,            # selected window of its own frame
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"buffer": "foo.c", "file": "/path/foo.c" | null,
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"major_mode": "c-mode", "modified": false, "read_only": false,
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"narrowed": false, "line_count": 120,
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"point":        { "pos": 1234, "line": 17, "col": 4, "display_col": 8 },
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"window_start": { ... }, "window_end": { ... },
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"paragraph": { "start": {...}, "end": {...}, "text": "...", "truncated": false },
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"region": null | { "active": true, "rectangle": false,
+</span><span class="org-comment-delimiter">#                            </span><span class="org-comment">"start": {...}, "end": {...}, "text": "...", "truncated": false },
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"hunk": null | {...},              # see "Hunk" below
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"vc_dir": {...},                   # only in vc-dir buffers: the entry at point
+</span><span class="org-comment-delimiter">#             </span><span class="org-comment">{ "root", "backend", "file" (relative to root), "absolute",
+</span><span class="org-comment-delimiter">#               </span><span class="org-comment">"is_directory", "state": "edited|added|removed|unregistered|...",
+</span><span class="org-comment-delimiter">#               </span><span class="org-comment">"marked", "marked_files": [...] }
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"visible_text": { "text": "...", "truncated": false }   # only with --visible-text
+</span><span class="org-comment-delimiter">#       </span><span class="org-comment">} ...
+</span><span class="org-comment-delimiter">#     </span><span class="org-comment">],
+</span><span class="org-comment-delimiter">#     </span><span class="org-comment">"buffers": [ { "name": ..., "file": ..., "modified": ... } ]  # only with --buffer-list
+</span><span class="org-comment-delimiter">#   </span><span class="org-comment">}
+</span><span class="org-comment-delimiter"># </span><span class="org-comment">Positions: "line" is 1-based (absolute, ignores narrowing); "col" is 0-based
+</span><span class="org-comment-delimiter"># </span><span class="org-comment">in characters from the line start; "display_col" is the 0-based screen column
+</span><span class="org-comment-delimiter"># </span><span class="org-comment">(tabs/wide chars expanded, like M-x what-cursor-position / current-column).
+</span><span class="org-comment-delimiter"># </span><span class="org-comment">"pos" is the 1-based buffer position (point).
+</span><span class="org-comment-delimiter">#</span><span class="org-comment">
+</span><span class="org-comment-delimiter"># </span><span class="org-comment">Hunk ("hunk" field; null when point is not in a diff/conflict):
+</span><span class="org-comment-delimiter">#   </span><span class="org-comment">kind "diff"   - diff-mode and derived modes (vc-diff, M-x diff, ...)
+</span><span class="org-comment-delimiter">#   </span><span class="org-comment">kind "magit"  - magit diff/status buffers (hunk sections)
+</span><span class="org-comment-delimiter">#       </span><span class="org-comment">{ "kind", "old_file", "new_file", "default_directory",
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"header": "@@ -10,7 +10,8 @@ ...", "start", "end", "point_in_hunk",
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"old_start", "old_count", "new_start", "new_count",
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"line_type": "header|context|added|removed|no-newline-marker|other",
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"old_line", "new_line",            # file line numbers of the point line
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"text", "truncated" }              # whole hunk including the header
+</span><span class="org-comment-delimiter">#     </span><span class="org-comment">For an "added" line old_line is the old line it is inserted before; for
+</span><span class="org-comment-delimiter">#     </span><span class="org-comment">a "removed" line new_line is the new line it would be before.
+</span><span class="org-comment-delimiter">#   </span><span class="org-comment">kind "ediff" (in buffer A/B/C/Ancestor) or "ediff-control" (control panel)
+</span><span class="org-comment-delimiter">#       </span><span class="org-comment">{ "kind", "buffer_type": "A"|..., "control_buffer",
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"number_of_differences", "current_difference", "difference_at_point",
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"difference_shown",                # at point, else current (1-based)
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"regions": { "A": {buffer,start,end,text,truncated}, "B": ..., ... } }
+</span><span class="org-comment-delimiter">#   </span><span class="org-comment">kind "smerge" - conflict markers (when smerge-mode is loaded)
+</span><span class="org-comment-delimiter">#       </span><span class="org-comment">{ "kind", "point_in": "upper|base|lower|marker", "start", "end",
+</span><span class="org-comment-delimiter">#         </span><span class="org-comment">"upper": {start,end,text,truncated}, "base": ...|null, "lower": ... }
+</span>
+<span class="org-builtin">set</span> -euo pipefail
+
+<span class="org-function-name">usage</span>() {
+  cat &lt;&lt;<span class="org-string">'EOF'</span><span class="org-sh-heredoc">
+Usage: emacs-state.sh [OPTIONS] [-- EXTRA_EMACSCLIENT_ARGS...]
+
+Read the state of a running Emacs as JSON (read-only).
+
+Options:
+  --frames WHICH        Windows of which frames: selected | visible (default) | all
+  --selected-only       Only the selected window
+  --no-paragraph        Do not include the paragraph around point
+  --no-region           Do not include the active region (selected text)
+  --no-hunk             Do not include the diff hunk / ediff difference /
+                        smerge conflict around point
+  --visible-text        Include the text shown in each window
+  --buffer-list         Also list all buffers (except internal ones, " *...")
+  --max-chars N         Max characters for each text field (default 4000; 0 = no limit)
+  -s, --socket-name S   Emacs server socket name or path (emacsclient -s)
+  -f, --server-file F   Emacs server file for TCP servers (emacsclient -f)
+  --emacsclient PATH    emacsclient to use (default: $EMACSCLIENT or emacsclient
+                        from PATH or next to the 'emacs' found in PATH)
+  --timeout SEC         Give up after SEC seconds (default 10)
+  --pretty              Pretty-print with jq (if installed)
+  -h, --help            Show this help
+
+Examples:
+  emacs-state.sh --pretty
+  emacs-state.sh --selected-only | jq -r '.windows[0].paragraph.text'
+  emacs-state.sh --no-paragraph | jq -r '.windows[] | "\(.buffer):\(.point.line):\(.point.col)"'
+  emacs-state.sh | jq -r '.windows[] | select(.region) | .region.text'
+
+Exit codes: 0 ok, 1 Emacs/emacsclient error, 2 bad arguments.
+EOF
+</span>}
+
+<span class="org-variable-name">frames</span>=visible
+<span class="org-variable-name">selected_only</span>=nil
+<span class="org-variable-name">paragraph</span>=t
+<span class="org-variable-name">region</span>=t
+<span class="org-variable-name">hunk</span>=t
+<span class="org-variable-name">visible_text</span>=nil
+<span class="org-variable-name">buffer_list</span>=nil
+<span class="org-variable-name">max_chars</span>=4000
+<span class="org-variable-name">timeout_sec</span>=10
+<span class="org-variable-name">pretty</span>=0
+<span class="org-variable-name">emacsclient</span>=<span class="org-string">"${EMACSCLIENT:-}"</span>
+<span class="org-variable-name">ec_args</span>=()
+
+<span class="org-function-name">die</span>() { <span class="org-builtin">echo</span> <span class="org-string">"emacs-state.sh: $*"</span> &gt;&amp;2; <span class="org-keyword">exit</span> 2; }
+
+<span class="org-keyword">while</span> [[ $<span class="org-variable-name">#</span> -gt 0 ]]; <span class="org-keyword">do</span>
+  <span class="org-keyword">case</span> <span class="org-string">"$1"</span><span class="org-keyword"> in</span>
+    --frames)        [[ $<span class="org-variable-name">#</span> -ge 2 ]] || die <span class="org-string">"--frames needs a value"</span>; <span class="org-variable-name">frames</span>=<span class="org-string">"$2"</span>; <span class="org-builtin">shift</span> 2 ;;
+    --frames=*)      <span class="org-variable-name">frames</span>=<span class="org-string">"${1#*=}"</span>; <span class="org-builtin">shift</span> ;;
+    --selected-only) <span class="org-variable-name">selected_only</span>=t; <span class="org-builtin">shift</span> ;;
+    --no-paragraph)  <span class="org-variable-name">paragraph</span>=nil; <span class="org-builtin">shift</span> ;;
+    --no-region)     <span class="org-variable-name">region</span>=nil; <span class="org-builtin">shift</span> ;;
+    --no-hunk)       <span class="org-variable-name">hunk</span>=nil; <span class="org-builtin">shift</span> ;;
+    --visible-text)  <span class="org-variable-name">visible_text</span>=t; <span class="org-builtin">shift</span> ;;
+    --buffer-list)   <span class="org-variable-name">buffer_list</span>=t; <span class="org-builtin">shift</span> ;;
+    --max-chars)     [[ $<span class="org-variable-name">#</span> -ge 2 ]] || die <span class="org-string">"--max-chars needs a value"</span>; <span class="org-variable-name">max_chars</span>=<span class="org-string">"$2"</span>; <span class="org-builtin">shift</span> 2 ;;
+    --max-chars=*)   <span class="org-variable-name">max_chars</span>=<span class="org-string">"${1#*=}"</span>; <span class="org-builtin">shift</span> ;;
+    -s|--socket-name) [[ $<span class="org-variable-name">#</span> -ge 2 ]] || die <span class="org-string">"$1 needs a value"</span>; <span class="org-variable-name">ec_args</span>+=(-s <span class="org-string">"$2"</span>); <span class="org-builtin">shift</span> 2 ;;
+    --socket-name=*) <span class="org-variable-name">ec_args</span>+=(-s <span class="org-string">"${1#*=}"</span>); <span class="org-builtin">shift</span> ;;
+    -f|--server-file) [[ $<span class="org-variable-name">#</span> -ge 2 ]] || die <span class="org-string">"$1 needs a value"</span>; <span class="org-variable-name">ec_args</span>+=(-f <span class="org-string">"$2"</span>); <span class="org-builtin">shift</span> 2 ;;
+    --server-file=*) <span class="org-variable-name">ec_args</span>+=(-f <span class="org-string">"${1#*=}"</span>); <span class="org-builtin">shift</span> ;;
+    --emacsclient)   [[ $<span class="org-variable-name">#</span> -ge 2 ]] || die <span class="org-string">"--emacsclient needs a value"</span>; <span class="org-variable-name">emacsclient</span>=<span class="org-string">"$2"</span>; <span class="org-builtin">shift</span> 2 ;;
+    --emacsclient=*) <span class="org-variable-name">emacsclient</span>=<span class="org-string">"${1#*=}"</span>; <span class="org-builtin">shift</span> ;;
+    --timeout)       [[ $<span class="org-variable-name">#</span> -ge 2 ]] || die <span class="org-string">"--timeout needs a value"</span>; <span class="org-variable-name">timeout_sec</span>=<span class="org-string">"$2"</span>; <span class="org-builtin">shift</span> 2 ;;
+    --timeout=*)     <span class="org-variable-name">timeout_sec</span>=<span class="org-string">"${1#*=}"</span>; <span class="org-builtin">shift</span> ;;
+    --pretty)        <span class="org-variable-name">pretty</span>=1; <span class="org-builtin">shift</span> ;;
+    -h|--help)       usage; <span class="org-keyword">exit</span> 0 ;;
+    --)              <span class="org-builtin">shift</span>; <span class="org-variable-name">ec_args</span>+=(<span class="org-string">"$@"</span>); <span class="org-keyword">break</span> ;;
+    *)               die <span class="org-string">"unknown option: $1 (see --help)"</span> ;;
+  <span class="org-keyword">esac</span>
+<span class="org-keyword">done</span>
+
+[[ <span class="org-string">"$max_chars"</span> =~ ^[0-9]+$ ]] || die <span class="org-string">"--max-chars must be a number"</span>
+[[ <span class="org-string">"$timeout_sec"</span> =~ ^[0-9]+$ ]] || die <span class="org-string">"--timeout must be a number"</span>
+<span class="org-keyword">case</span> <span class="org-string">"$frames"</span><span class="org-keyword"> in</span>
+  selected) <span class="org-variable-name">frames_lisp</span>=nil ;;
+  visible)  <span class="org-variable-name">frames_lisp</span>=<span class="org-string">"'visible"</span> ;;
+  all)      <span class="org-variable-name">frames_lisp</span>=t ;;
+  *) die <span class="org-string">"--frames must be selected, visible or all"</span> ;;
+<span class="org-keyword">esac</span>
+
+<span class="org-comment-delimiter"># </span><span class="org-comment">Find emacsclient: given, in PATH, or next to the real 'emacs' binary.
+</span><span class="org-keyword">if</span> [[ -z <span class="org-string">"$emacsclient"</span> ]]; <span class="org-keyword">then</span>
+  <span class="org-keyword">if </span><span class="org-builtin">command</span> -v emacsclient &gt;/dev/null 2&gt;&amp;1; <span class="org-keyword">then</span>
+    <span class="org-variable-name">emacsclient</span>=emacsclient
+  <span class="org-keyword">elif</span> <span class="org-variable-name">emacs_bin</span>=<span class="org-string">"$(</span><span class="org-sh-quoted-exec">command -v emacs 2&gt;/dev/null</span><span class="org-string">)"</span>; <span class="org-keyword">then</span>
+    <span class="org-variable-name">cand</span>=<span class="org-string">"$(</span><span class="org-sh-quoted-exec">dirname "$(readlink -f "$emacs_bin"</span><span class="org-string">)")/emacsclient"</span>
+    [[ -x <span class="org-string">"$cand"</span> ]] &amp;&amp; <span class="org-variable-name">emacsclient</span>=<span class="org-string">"$cand"</span>
+  <span class="org-keyword">fi</span>
+<span class="org-keyword">fi</span>
+[[ -n <span class="org-string">"$emacsclient"</span> ]] || { <span class="org-builtin">echo</span> <span class="org-string">"emacs-state.sh: emacsclient not found (use --emacsclient PATH)"</span> &gt;&amp;2; <span class="org-keyword">exit</span> 1; }
+
+<span class="org-comment-delimiter"># </span><span class="org-comment">Elisp. Bash fills only the validated settings in the first `let`.
+</span><span class="org-builtin">read</span> -r -d <span class="org-string">''</span> ELISP &lt;&lt;<span class="org-string">'LISP'</span> || true<span class="org-sh-heredoc">
+(let* ((es-frames @FRAMES@)
+       (es-selected-only @SELECTED_ONLY@)
+       (es-paragraph @PARAGRAPH@)
+       (es-region @REGION@)
+       (es-hunk-p @HUNK@)
+       (es-visible @VISIBLE@)
+       (es-buffer-list @BUFFER_LIST@)
+       (es-max @MAX_CHARS@)
+       (es-bool (lambda (x) (if x t :false)))
+       (es-str (lambda (s) (if s (format "%s" s) :null)))
+       ;; Text field with truncation; raw bytes are replaced so JSON stays valid.
+       (es-text (lambda (s)
+                  (let* ((trunc (and (&gt; es-max 0) (&gt; (length s) es-max)))
+                         (s (if trunc (substring s 0 es-max) s)))
+                    (setq s (replace-regexp-in-string "[\x3fff80-\x3fffff]" "?" s t t))
+                    (list :text s :truncated (if trunc t :false)))))
+       (es-pos (lambda (pos)
+                 (save-excursion
+                   (save-restriction
+                     (widen)
+                     (goto-char pos)
+                     (list :pos pos
+                           :line (line-number-at-pos pos t)
+                           :col (- pos (line-beginning-position))
+                           :display_col (current-column))))))
+       ;; Unified-diff hunk: BEG = start of the "@@" header line, END = hunk end.
+       ;; Computes old/new file line numbers of the line at PT.
+       (es-udiff (lambda (beg end pt)
+                   (save-excursion
+                     (goto-char beg)
+                     (let* ((header (buffer-substring-no-properties
+                                     (line-beginning-position) (line-end-position)))
+                            (m (string-match
+                                "^@@ -\\([0-9]+\\)\\(?:,\\([0-9]+\\)\\)? \\+\\([0-9]+\\)\\(?:,\\([0-9]+\\)\\)? @@"
+                                header))
+                            (num (lambda (g dflt) (if (match-string g header)
+                                                      (string-to-number (match-string g header))
+                                                    dflt)))
+                            (os (and m (funcall num 1 nil))) (oc (and m (funcall num 2 1)))
+                            (ns (and m (funcall num 3 nil))) (nc (and m (funcall num 4 1)))
+                            (old os) (new ns) (type "header"))
+                       (when (and m (&gt; pt (line-end-position)) (&lt; pt end))
+                         (forward-line 1)
+                         (while (and (&lt; (line-end-position) pt) (&lt; (point) end))
+                           (pcase (char-after)
+                             (?\s (setq old (1+ old) new (1+ new)))
+                             (?- (setq old (1+ old)))
+                             (?+ (setq new (1+ new))))
+                           (forward-line 1))
+                         (setq type (pcase (char-after)
+                                      (?\s "context") (?- "removed") (?+ "added")
+                                      (?\\ "no-newline-marker") (_ "other"))))
+                       (append (list :header header
+                                     :start (funcall es-pos beg)
+                                     :end (funcall es-pos end)
+                                     :point_in_hunk (if (and (&gt;= pt beg) (&lt; pt end)) t :false)
+                                     :old_start (or os :null) :old_count (or oc :null)
+                                     :new_start (or ns :null) :new_count (or nc :null)
+                                     :line_type (if m type :null)
+                                     :old_line (if (and m (not (equal type "header"))) old :null)
+                                     :new_line (if (and m (not (equal type "header"))) new :null))
+                               (funcall es-text (buffer-substring-no-properties beg end)))))))
+       ;; File names from the "--- a/x" / "+++ b/x" lines above BEG.
+       (es-udiff-files (lambda (beg)
+                         (save-excursion
+                           (goto-char beg)
+                           (let ((clean (lambda (s) (car (split-string s "\t"))))
+                                 new old)
+                             (when (re-search-backward "^\\+\\+\\+ \\(.*\\)$" nil t)
+                               (setq new (funcall clean (match-string-no-properties 1)))
+                               (forward-line -1)
+                               (when (looking-at "^--- \\(.*\\)$")
+                                 (setq old (funcall clean (match-string-no-properties 1)))))
+                             (list :old_file (or old :null) :new_file (or new :null))))))
+       ;; ediff: W's buffer is buffer A/B/C/Ancestor or the control panel of a session.
+       (es-ediff
+        (lambda (b pt)
+          (let (res)
+            (dolist (cb (buffer-list))
+              (when (and (not res) (eq (buffer-local-value 'major-mode cb) 'ediff-mode))
+                (with-current-buffer cb
+                  (let* ((types (list (cons "A" ediff-buffer-A) (cons "B" ediff-buffer-B)
+                                      (cons "C" ediff-buffer-C)
+                                      (cons "Ancestor" (bound-and-true-p ediff-ancestor-buffer))))
+                         (mytype (car (rassq b types)))
+                         (control (eq b cb)))
+                    (when (or mytype control)
+                      (let* ((n (or ediff-number-of-differences 0))
+                             (cur (or ediff-current-difference -1))
+                             (cur-ok (and (&gt;= cur 0) (&lt; cur n)))
+                             (ov (lambda (ty i)
+                                   (let* ((sym (intern (format "ediff-difference-vector-%s" ty)))
+                                          (vec (and (boundp sym) (symbol-value sym))))
+                                     (and (vectorp vec) (&lt; i (length vec))
+                                          (aref (aref vec i) 0)))))
+                             (at nil) shown regs)
+                        (when mytype
+                          (dotimes (i n)
+                            (let ((o (funcall ov mytype i)))
+                              (when (and (not at) o (overlay-buffer o)
+                                         (&gt;= pt (overlay-start o)) (&lt;= pt (overlay-end o)))
+                                (setq at i)))))
+                        (setq shown (or at (and cur-ok cur)))
+                        (when shown
+                          (dolist (ty types)
+                            (let ((o (and (cdr ty) (buffer-live-p (cdr ty))
+                                          (funcall ov (car ty) shown))))
+                              (when (and o (overlay-buffer o))
+                                (setq regs
+                                      (append regs
+                                              (list (intern (concat ":" (car ty)))
+                                                    (with-current-buffer (overlay-buffer o)
+                                                      (append (list :buffer (buffer-name)
+                                                                    :start (funcall es-pos (overlay-start o))
+                                                                    :end (funcall es-pos (overlay-end o)))
+                                                              (funcall es-text
+                                                                       (buffer-substring-no-properties
+                                                                        (overlay-start o) (overlay-end o))))))))))))
+                        (setq res (list :kind (if control "ediff-control" "ediff")
+                                        :buffer_type (or mytype :null)
+                                        :control_buffer (buffer-name cb)
+                                        :number_of_differences n
+                                        :current_difference (if cur-ok (1+ cur) :null)
+                                        :difference_at_point (if at (1+ at) :null)
+                                        :difference_shown (if shown (1+ shown) :null)
+                                        :regions (or regs :null)))))))))
+            res)))
+       ;; The diff hunk / conflict around PT in the current buffer, or nil.
+       (es-hunk
+        (lambda (b pt)
+          (or
+           (funcall es-ediff b pt)
+           ;; magit (sections)
+           (and (fboundp 'magit-section-at)
+                (derived-mode-p 'magit-mode)
+                (let ((s (save-excursion (goto-char pt) (magit-section-at pt))))
+                  (while (and s (not (eq (eieio-oref s 'type) 'hunk)))
+                    (setq s (eieio-oref s 'parent)))
+                  (when s
+                    (let* ((p (eieio-oref s 'parent))
+                           (file (and p (eq (eieio-oref p 'type) 'file) (eieio-oref p 'value))))
+                      (append (list :kind "magit"
+                                    :old_file :null
+                                    :new_file (if (stringp file) file :null)
+                                    :default_directory default-directory)
+                              (funcall es-udiff
+                                       (let ((x (eieio-oref s 'start))) (if (markerp x) (marker-position x) x))
+                                       (let ((x (eieio-oref s 'end))) (if (markerp x) (marker-position x) x))
+                                       pt))))))
+           ;; diff-mode and derived modes (vc-diff, M-x diff, ...)
+           (and (derived-mode-p 'diff-mode)
+                (condition-case nil
+                    (save-excursion
+                      (goto-char pt)
+                      (diff-beginning-of-hunk t)
+                      (let* ((beg (point))
+                             (end (progn (diff-end-of-hunk) (point))))
+                        (append (list :kind "diff")
+                                (funcall es-udiff-files beg)
+                                (list :default_directory default-directory)
+                                (funcall es-udiff beg end pt))))
+                  (error nil)))
+           ;; smerge conflict markers (&lt;&lt;&lt;&lt;&lt;&lt;&lt; ======= &gt;&gt;&gt;&gt;&gt;&gt;&gt;)
+           (and (featurep 'smerge-mode)
+                (condition-case nil
+                    (save-excursion
+                      (goto-char pt)
+                      (smerge-match-conflict)
+                      (let ((part (lambda (g)
+                                    (if (match-beginning g)
+                                        (append (list :start (funcall es-pos (match-beginning g))
+                                                      :end (funcall es-pos (match-end g)))
+                                                (funcall es-text (match-string-no-properties g)))
+                                      :null)))
+                            (where (cond ((and (match-beginning 1) (&lt;= (match-beginning 1) pt (match-end 1))) "upper")
+                                         ((and (match-beginning 2) (&lt;= (match-beginning 2) pt (match-end 2))) "base")
+                                         ((and (match-beginning 3) (&lt;= (match-beginning 3) pt (match-end 3))) "lower")
+                                         (t "marker"))))
+                        (list :kind "smerge"
+                              :point_in (funcall es-str where)
+                              :start (funcall es-pos (match-beginning 0))
+                              :end (funcall es-pos (match-end 0))
+                              :upper (funcall part 1)
+                              :base (funcall part 2)
+                              :lower (funcall part 3))))
+                  (error nil))))))
+       (sel (selected-window))
+       (wins (if es-selected-only (list sel)
+               (window-list-1 (frame-first-window (selected-frame)) nil es-frames)))
+       (i -1) (sel-index :null) (parts nil))
+  (dolist (w wins)
+    (setq i (1+ i))
+    (when (eq w sel) (setq sel-index i))
+    (push
+     (condition-case err
+         (let ((b (window-buffer w)))
+           (with-current-buffer b
+             (let* ((pt (window-point w))
+                    (obj (list :index i
+                               :window (format "%s" w)
+                               :frame (format "%s" (frame-parameter (window-frame w) 'name))
+                               :selected (funcall es-bool (eq w sel))
+                               :frame_selected (funcall es-bool
+                                                        (eq w (frame-selected-window (window-frame w))))
+                               :buffer (buffer-name b)
+                               :file (funcall es-str (buffer-file-name b))
+                               :major_mode (symbol-name major-mode)
+                               :modified (funcall es-bool (buffer-modified-p b))
+                               :read_only (funcall es-bool buffer-read-only)
+                               :narrowed (funcall es-bool (buffer-narrowed-p))
+                               :line_count (save-restriction (widen) (count-lines (point-min) (point-max)))
+                               :point (funcall es-pos pt)
+                               :window_start (funcall es-pos (window-start w))
+                               :window_end (funcall es-pos (min (point-max) (window-end w))))))
+               (when es-paragraph
+                 (setq obj
+                       (append obj
+                               (list :paragraph
+                                     (condition-case nil
+                                         (save-excursion
+                                           (goto-char pt)
+                                           (let* ((end (progn (forward-paragraph) (point)))
+                                                  (beg (progn (backward-paragraph) (point))))
+                                             (when (&gt; beg pt) (setq beg (line-beginning-position)))
+                                             (append (list :start (funcall es-pos beg)
+                                                           :end (funcall es-pos end))
+                                                     (funcall es-text
+                                                              (buffer-substring-no-properties beg end)))))
+                                       (error :null))))))
+               (when es-region
+                 (setq obj
+                       (append obj
+                               (list :region
+                                     (let ((m (mark t)))
+                                       (if (and mark-active m transient-mark-mode)
+                                           (let ((beg (min m pt)) (end (max m pt)))
+                                             (append (list :active t
+                                                           :rectangle (funcall es-bool
+                                                                               (bound-and-true-p rectangle-mark-mode))
+                                                           :start (funcall es-pos beg)
+                                                           :end (funcall es-pos end))
+                                                     (funcall es-text
+                                                              (buffer-substring-no-properties beg end))))
+                                         :null))))))
+               (when es-hunk-p
+                 (setq obj
+                       (append obj
+                               (list :hunk
+                                     (or (condition-case e (funcall es-hunk b pt)
+                                           (error (list :error (error-message-string e))))
+                                         :null)))))
+               (when (derived-mode-p 'vc-dir-mode)
+                 (setq obj
+                       (append obj
+                               (list :vc_dir
+                                     (condition-case e
+                                         (let* ((node (ewoc-locate vc-ewoc pt))
+                                                (fi (and node (ewoc-data node)))
+                                                (name (and fi (vc-dir-fileinfo-&gt;name fi))))
+                                           (list :root default-directory
+                                                 :backend (funcall es-str (bound-and-true-p vc-dir-backend))
+                                                 :file (funcall es-str name)
+                                                 :absolute (if name (expand-file-name name default-directory) :null)
+                                                 :is_directory (funcall es-bool
+                                                                        (and fi (vc-dir-fileinfo-&gt;directory fi)))
+                                                 :state (funcall es-str (and fi (vc-dir-fileinfo-&gt;state fi)))
+                                                 :marked (funcall es-bool
+                                                                  (and fi (vc-dir-fileinfo-&gt;marked fi)))
+                                                 :marked_files
+                                                 (vconcat
+                                                  (mapcar (lambda (f) (file-relative-name f default-directory))
+                                                          (ignore-errors (vc-dir-marked-files))))))
+                                       (error (list :error (error-message-string e))))))))
+               (when es-visible
+                 (setq obj
+                       (append obj
+                               (list :visible_text
+                                     (funcall es-text
+                                              (buffer-substring-no-properties
+                                               (window-start w)
+                                               (min (point-max) (window-end w))))))))
+               (json-serialize obj))))
+       (error (json-serialize (list :index i :window (format "%s" w)
+                                    :error (error-message-string err)))))
+     parts))
+  (let ((json
+         (concat "{"
+                 "\"emacs_version\":" (json-serialize emacs-version)
+                 ",\"time\":" (json-serialize (format-time-string "%FT%T%z"))
+                 ",\"selected_window\":" (if (eq sel-index :null) "null" (number-to-string sel-index))
+                 ",\"windows\":[" (mapconcat #'identity (nreverse parts) ",") "]"
+                 (if es-buffer-list
+                     (concat ",\"buffers\":"
+                             (json-serialize
+                              (vconcat
+                               (delq nil
+                                     (mapcar (lambda (b)
+                                               (let ((n (buffer-name b)))
+                                                 (unless (string-prefix-p " " n)
+                                                   (list :name n
+                                                         :file (funcall es-str (buffer-file-name b))
+                                                         :modified (funcall es-bool (buffer-modified-p b))))))
+                                             (buffer-list))))))
+                   "")
+                 "}")))
+    (base64-encode-string (encode-coding-string json 'utf-8 t) t)))
+LISP
+</span>
+<span class="org-variable-name">ELISP</span>=<span class="org-string">"${ELISP//@FRAMES@/$frames_lisp}"</span>
+<span class="org-variable-name">ELISP</span>=<span class="org-string">"${ELISP//@SELECTED_ONLY@/$selected_only}"</span>
+<span class="org-variable-name">ELISP</span>=<span class="org-string">"${ELISP//@PARAGRAPH@/$paragraph}"</span>
+<span class="org-variable-name">ELISP</span>=<span class="org-string">"${ELISP//@REGION@/$region}"</span>
+<span class="org-variable-name">ELISP</span>=<span class="org-string">"${ELISP//@HUNK@/$hunk}"</span>
+<span class="org-variable-name">ELISP</span>=<span class="org-string">"${ELISP//@VISIBLE@/$visible_text}"</span>
+<span class="org-variable-name">ELISP</span>=<span class="org-string">"${ELISP//@BUFFER_LIST@/$buffer_list}"</span>
+<span class="org-variable-name">ELISP</span>=<span class="org-string">"${ELISP//@MAX_CHARS@/$max_chars}"</span>
+
+<span class="org-function-name">run_ec</span>() {
+  <span class="org-keyword">if </span><span class="org-builtin">command</span> -v timeout &gt;/dev/null 2&gt;&amp;1 &amp;&amp; [[ <span class="org-string">"$timeout_sec"</span> -gt 0 ]]; <span class="org-keyword">then</span>
+    timeout <span class="org-string">"$timeout_sec"</span> <span class="org-string">"$emacsclient"</span> <span class="org-string">"${ec_args[@]}"</span> --eval <span class="org-string">"$ELISP"</span>
+  <span class="org-keyword">else</span>
+    <span class="org-string">"$emacsclient"</span> <span class="org-string">"${ec_args[@]}"</span> --eval <span class="org-string">"$ELISP"</span>
+  <span class="org-keyword">fi</span>
+}
+
+<span class="org-keyword">if</span> <span class="org-negation-char">!</span> <span class="org-variable-name">out</span>=<span class="org-string">"$(</span><span class="org-sh-quoted-exec">run_ec</span><span class="org-string">)"</span>; <span class="org-keyword">then</span>
+  <span class="org-builtin">echo</span> <span class="org-string">"emacs-state.sh: emacsclient failed (is the Emacs server running? M-x server-start)"</span> &gt;&amp;2
+  <span class="org-keyword">exit</span> 1
+<span class="org-keyword">fi</span>
+
+<span class="org-comment-delimiter"># </span><span class="org-comment">emacsclient prints the result as a Lisp string: "BASE64". Strip the quotes.
+</span><span class="org-variable-name">out</span>=<span class="org-string">"${out//$'\n'/}"</span>
+<span class="org-variable-name">out</span>=<span class="org-string">"${out#\"}"</span>
+<span class="org-variable-name">out</span>=<span class="org-string">"${out%\"}"</span>
+<span class="org-variable-name">json</span>=<span class="org-string">"$(</span><span class="org-sh-quoted-exec">printf '%s' "$out" | base64 -d</span><span class="org-string">)"</span> || { <span class="org-builtin">echo</span> <span class="org-string">"emacs-state.sh: cannot decode Emacs output"</span> &gt;&amp;2; <span class="org-keyword">exit</span> 1; }
+
+<span class="org-keyword">if</span> [[ <span class="org-string">"$pretty"</span> -eq 1 ]] &amp;&amp; <span class="org-builtin">command</span> -v jq &gt;/dev/null 2&gt;&amp;1; <span class="org-keyword">then</span>
+  <span class="org-builtin">printf</span> <span class="org-string">'%s\n'</span> <span class="org-string">"$json"</span> | jq .
+<span class="org-keyword">else</span>
+  <span class="org-builtin">printf</span> <span class="org-string">'%s\n'</span> <span class="org-string">"$json"</span>
+<span class="org-keyword">fi</span>
+</pre>
+</div>
+</div>
+</div>
+</div>
+<div id="postamble" class="status">
+<div class='footer'></div>
+</div>
+</body>
+</html>
