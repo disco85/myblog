@@ -1,0 +1,737 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+<!-- 2026-12-08 Tue 17:08 -->
+<meta http-equiv="Content-Type" content="text/html;charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RCS is alive: my use-case</title>
+<meta name="description" content="Usage of RCS for tracking installed files" />
+<meta name="keywords" content="RCS,Linux" />
+<meta name="generator" content="Org Mode" />
+<style>
+:root {
+  color-scheme: dark;
+  --stroke-color: #FF8000;
+  /* theme attributes: */
+  --background-color: black;
+  --color: #FF8000;
+  --border-color: #FF8000;
+  --code-background-color: #FF8000;
+  --code-color: black;
+  --link-color: #FF8000;
+  --syn-selection-background-color: #FF8000;
+  --syn-selection-color: black;
+  --syn-builtin-color: #00FFFF;
+  --syn-comment-color: grey;
+  --syn-doc-color: grey;
+  --syn-function-name-color: #FF8000;
+  --syn-keyword-color: #FF8000;
+  --syn-string-color: fuchsia;
+  --syn-type-color: #00FFFF;
+  --syn-variable-name-color: #FF8000;
+  --syn-constant-color: #00FFFF;
+}
+html.light {
+  color-scheme: light;
+  --stroke-color: black;
+  /* theme attributes: */
+  --background-color: white;
+  --color: black;
+  --border-color: black;
+  --code-background-color: black;
+  --code-color: white;
+  --link-color: black;
+  --syn-selection-background-color: black;
+  --syn-selection-color: white;
+  --syn-builtin-color: #0000CF;
+  --syn-comment-color: grey;
+  --syn-doc-color: grey;
+  --syn-function-name-color: black;
+  --syn-keyword-color: black;
+  --syn-string-color: fuchsia;
+  --syn-type-color: #0000CF;
+  --syn-variable-name-color: black;
+  --syn-constant-color: #0000CF;
+}
+body {
+  font-family: monospace,  sans-serif;
+  color-scheme: light dark;
+  color: var(--color);
+  background-color: var(--background-color);
+}
+#theme-toggle {
+  /*float: right;*/
+  cursor: pointer;
+  user-select: none;
+  font-size: 1.2em;
+  margin-left: 10px;
+}
+svg {
+  background: transparent !important;
+  color: var(--color);
+}
+h1, h2, h3, h4 {
+  display: inline-block;
+  border-bottom: 2px dashed var(--border-color);
+  padding-bottom: 0.1em;
+}
+a:link, a:visited {
+  color: var(--link-color);
+  text-decoration: underlined;
+}
+div {
+  padding: 0;
+  margin: 0;
+}
+code {
+  background-color: var(--code-background-color);
+  border: 1px solid var(--border-color);
+  color: var(--code-color);
+  padding: 1px;
+  font-family: monospace;
+}
+pre, .verse {
+  display: inline-block;
+  border: 1px solid var(--border-color);
+  padding: 10px;
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: monospace;
+}
+blockquote {
+    border-left: 5px solid;
+    padding-left: 1em;
+    margin-left: 2em;
+    font-style: italic;
+}
+#table-of-contents h2 { display: none; }
+.verse br { display: none; }
+.verse::before {
+  content: "";
+  display: block;
+  margin-top: -1lh; /* better than -1em if supported */
+}
+table {
+  border-collapse: collapse;
+  border: 1px solid var(--border-color);
+}
+th, td {
+  border: 1px solid var(--border-color);
+  padding: 5px;
+}
+.org-src-name {
+  display: block;
+  font-style: italic;
+  font-size: 0.85em;
+}
+/* SYNTAX HIGHLIGHT */
+::selection {
+  background: var(--syn-selection-background-color);
+  color: var(--syn-selection-color);
+}
+.org-builtin {
+  color: var(--syn-builtin-color);
+}
+.org-comment {
+  color: var(--syn-comment-color);
+}
+.org-doc {
+  color: var(--syn-doc-color);
+  font-style: italic;
+}
+.org-function-name {
+  color: var(--syn-function-name-color);
+  font-weight: bold;
+}
+.org-keyword {
+  color: var(--syn-keyword-color);
+  font-weight: bold;
+}
+.org-string {
+  color: var(--syn-string-color);
+}
+.org-type {
+  color: var(--syn-type-color);
+}
+.org-variable-name {
+  color: var(--syn-variable-name-color);
+}
+.org-constant {
+  color: var(--syn-constant-color);
+}
+h2.footnotes {
+  border-style: none;
+  border-width: 2px;
+  font-style: italic;
+  font-size: 0.7em;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+#footnotes {
+  border-top: 2px solid;
+  margin: 2em 0 0 1em;
+}
+.footdef {
+  margin: 1.2em;
+  font-style: italic;
+}
+.footpara {
+  display: inline;
+}
+/* STYLES FOR PRINTING */
+@media print {
+  :root {
+    color-scheme: light;
+    --stroke-color: black;
+    padding: 1px;
+    font-size: 11pt;
+  }
+  svg {
+    background: transparent !important;
+    stroke: black !important;
+    fill: black !important;
+    color: black;
+  }
+  nav { display: none; }
+  body {
+    font-family: monospace,  sans-serif;
+    color-scheme: light;
+    color: black;
+    background-color: white;
+    padding: 1px;
+  }
+  h1, h2, h3, h4 {
+    display: inline-block;
+    border-bottom: 2px dashed black;
+    padding-bottom: 0.1em;
+  }
+  a:link, a:visited {
+    color: black;
+    text-decoration: underlined;
+  }
+  div {
+    padding: 0;
+    margin: 0;
+  }
+  code {
+    border: 1px solid black;
+    color: black;
+    padding: 1px;
+    font-family: monospace;
+  }
+  pre, .verse {
+    color: black !important;
+    background-color:: white !important;
+    display: inline-block;
+    border: 1px solid black;
+    padding: 10px;
+    margin: 0;
+    white-space: pre-wrap;
+    font-family: monospace;
+  }
+  pre *, .verse * {
+    color: black !important;
+    background-color:: white !important;
+  }
+  blockquote {
+      border-left: 5px solid;
+      padding-left: 1em;
+      margin-left: 2em;
+      font-style: italic;
+  }
+  #table-of-contents h2 { display: none; }
+  .verse br { display: none; }
+  .verse::before {
+    content: "";
+    display: block;
+    margin-top: -1lh;
+  }
+  table {
+    border-collapse: collapse;
+    border: 1px solid black;
+  }
+  th, td {
+    border: 1px solid black;
+    padding: 5px;
+  }
+  .org-src-name {
+    display: block;
+    font-style: italic;
+    font-size: 0.85em;
+  }
+  h2.footnotes {
+    border-style: none;
+    border-width: 2px;
+    font-style: italic;
+    font-size: 0.7em;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+  #footnotes {
+    border-top: 2px solid;
+    margin: 2em 0 0 1em;
+  }
+  .footdef {
+    margin: 1.2em;
+    font-style: italic;
+  }
+  .footpara {
+    display: inline;
+  }
+}
+</style>
+<!-- Theme support... -->
+<script>
+(function () {
+  const theme = localStorage.getItem("theme") || "dark";
+  if (theme === "light") {
+    document.documentElement.classList.add("light");
+  }
+})();
+function toggleTheme() {
+  const root = document.documentElement;
+  const isLight = root.classList.toggle("light");
+  localStorage.setItem("theme", isLight ? "light" : "dark");
+}
+</script>
+</head>
+<body>
+<div id="preamble" class="status">
+<nav>
+<span id="theme-toggle" onclick="toggleTheme()" title="Click to toggle the theme (light/dark)">◒</span>
+[<a href="../cv.html">CV</a>]
+[<a href="../index.html">Sitemap</a>]
+[<a href="https://github.com/disco85/">Github</a>]
+</nav>
+</div>
+<div id="content" class="content">
+<h1 class="title">RCS is alive: my use-case</h1>
+<div id="table-of-contents" role="doc-toc">
+<h2>Table of Contents</h2>
+<div id="text-table-of-contents" role="doc-toc">
+<ul>
+<li><a href="#org8d1d20a">RCS</a></li>
+<li><a href="#org81ecb91">Use-case</a></li>
+<li><a href="#org5eddcc7">How to</a></li>
+<li><a href="#org99b46e6">RCS workflow</a></li>
+<li><a href="#orgcf867bf">Limitation</a></li>
+</ul>
+</div>
+</div>
+<p>
+<a href="https://www.gnu.org/software/rcs/">GNU RCS</a> is not dead. What's that? The documentation says:
+</p>
+
+<blockquote>
+<p>
+The Revision Control System (RCS) manages multiple revisions of files. RCS automates the
+storing, retrieval, logging, identification, and merging of revisions. RCS is useful for text that
+is revised frequently, including source code, programs, documentation, graphics, papers, and form
+letters. ...it still has uses as a lightweight occasional system for controlling a small number of
+files.
+</p>
+</blockquote>
+<div id="outline-container-org8d1d20a" class="outline-2">
+<h2 id="org8d1d20a">RCS</h2>
+<div class="outline-text-2" id="text-org8d1d20a">
+<p>
+Wait, is it Git? No... It is VCS too but many-many years before Git: it was created in 1982! But it
+is still here.
+</p>
+</div>
+</div>
+<div id="outline-container-org81ecb91" class="outline-2">
+<h2 id="org81ecb91">Use-case</h2>
+<div class="outline-text-2" id="text-org81ecb91">
+<p>
+And I have remembered it, bcs I needed to be able to rollback some files that are
+parts of some packages, some of them are in a system directories and I want to avoid appearance of
+.git/ and similar directories there. Imagine some common ".git" directory but somewhere else. Let's
+say in my home directory.
+</p>
+
+<p>
+After little research I found that it can be done with SVN (maybe) and... RCS. RCS works with files
+individually and by default the versioned (ARCHIVE!) file is located in the same directory as the original
+file (imagine a lot of ".git" "directories", well, files in the case: one per file). But RCS
+supports as a command line option the path to this "version file" (little ".git" which is a file).
+</p>
+</div>
+</div>
+<div id="outline-container-org5eddcc7" class="outline-2">
+<h2 id="org5eddcc7">How to</h2>
+<div class="outline-text-2" id="text-org5eddcc7">
+<p>
+To simplify my command line calls I added to <code>.bashrc</code> this:
+</p>
+
+<div class="org-src-container">
+<pre class="src src-sh"><span class="org-variable-name">RCSDIR</span>=<span class="org-string">"$HOME/.rcs"</span>
+
+[ -d <span class="org-string">"$RCSDIR"</span> ] || mkdir -p <span class="org-string">"$RCSDIR/$HOME"</span>
+
+<span class="org-function-name">rcs2</span>() {
+    <span class="org-builtin">local</span> file
+    <span class="org-variable-name">file</span>=$(<span class="org-sh-quoted-exec">realpath -m -- "$1"</span>) || <span class="org-keyword">return</span> 1
+    <span class="org-builtin">printf</span> <span class="org-string">'%s %s/%s,v\n'</span> <span class="org-string">"$1"</span> <span class="org-string">"$RCSDIR"</span> <span class="org-string">"${file#/}"</span>
+}
+</pre>
+</div>
+
+<p>
+It will create <code>$HOME/.rcs</code> if it does not exist on the first call of <code>rcs2</code> command. Why to call
+it? Exactly to prepare arguments for RCS commands, example:
+</p>
+
+<pre class="example" id="org933edf3">
+ci -l $(rcs2 some_file.yaml)  # instead of   ci -l some_file.yaml
+</pre>
+
+<p>
+I.e., <code>rcs2</code> will produce 2 paths in the command line: one to the original file and another one -
+to ".git"-like file ("archive file" which is the same name but with ",v"-suffix and it is in
+<code>$HOME/.rcs</code> with sub-directories like of the original file).
+</p>
+
+<p>
+RCS commands determine with paths is archived/original analyzing this ",v" suffix - so the order
+does not matter.
+</p>
+
+<p>
+To check what files are under RCS control, use something like:
+</p>
+
+<pre class="example" id="org7bdff7c">
+find ~/.rcs -type f
+</pre>
+
+<p>
+to check if some file is under control, you can try something like:
+</p>
+
+<pre class="example" id="org4078eaf">
+find ~/.rcs -type f -name '&lt;name&gt;*'    # or '&lt;name&gt;,v'
+</pre>
+
+<p>
+It's very easy. RCS is very small. It supports check-in, check-out, diff... Commands are:
+</p>
+
+<table border="2" cellspacing="0" cellpadding="6" rules="groups" frame="hsides">
+
+
+<colgroup>
+<col  class="org-left" />
+
+<col  class="org-left" />
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Command</th>
+<th scope="col" class="org-left">Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">ci</td>
+<td class="org-left">Check in a file (save a new revision)</td>
+</tr>
+
+<tr>
+<td class="org-left">co</td>
+<td class="org-left">Check out a revision</td>
+</tr>
+
+<tr>
+<td class="org-left">ident</td>
+<td class="org-left">Identify RCS keyword strings in files</td>
+</tr>
+
+<tr>
+<td class="org-left">merge</td>
+<td class="org-left">Merge two files</td>
+</tr>
+
+<tr>
+<td class="org-left">rcs</td>
+<td class="org-left">Modify RCS archive attributes and metadata</td>
+</tr>
+
+<tr>
+<td class="org-left">rcsclean</td>
+<td class="org-left">Remove unchanged working files</td>
+</tr>
+
+<tr>
+<td class="org-left">rcsdiff</td>
+<td class="org-left">Compare revisions or working files</td>
+</tr>
+
+<tr>
+<td class="org-left">rcsmerge</td>
+<td class="org-left">Merge two revisions using a common ancestor</td>
+</tr>
+
+<tr>
+<td class="org-left">rlog</td>
+<td class="org-left">Display revision history and log messages</td>
+</tr>
+
+<tr>
+<td class="org-left">rcsfreeze</td>
+<td class="org-left">Label a configuration across multiple RCS files (optional utility)</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+GNU RCS <a href="https://www.gnu.org/software/rcs/manual/rcs.pdf">.pdf manual is here</a>.
+</p>
+</div>
+</div>
+<div id="outline-container-org99b46e6" class="outline-2">
+<h2 id="org99b46e6">RCS workflow</h2>
+<div class="outline-text-2" id="text-org99b46e6">
+<p>
+The state diagram for a file using RCS tool:
+</p>
+
+<pre class="example" id="org56ebbb1">
+                   RCS ARCHIVE
+                     (file,v)
+                        |
+                        |
+                    co file.c
+                        |
+              +---------+---------+
+              |                   |
+          co -l file.c         co file.c
+              |                   |
+              v                   v
+     +----------------+    +----------------+
+     | LOCKED         |    | UNLOCKED       |
+     | R/W            |    | R/O            |
+     | Working copy   |    | Working copy   |
+     +----------------+    +----------------+
+              |                   |
+              |                   |
+          edit file            edit file
+              |                   |
+              v                   v
+     +----------------+    +----------------+
+     | MODIFIED       |    | MODIFIED       |
+     | R/W            |    | R/O normally   |
+     | LOCKED         |    |                |
+     +----------------+    +----------------+
+              |                   |
+           ci -u                  | chmod +w
+              |                   |
+              v                   v
+     +----------------+    +----------------+
+     | CHECKED IN     |    | R/W BUT        |
+     | UNLOCKED       |    | UNLOCKED       |
+     +----------------+    +----------------+
+                                  |
+                                ci -l
+                                  |
+                                  v
+                           +----------------+
+                           | NEW REVISION   |
+                           | LOCKED         |
+                           | R/W            |
+                           +----------------+
+</pre>
+
+<p>
+where the particular commands are:
+</p>
+
+<table border="2" cellspacing="0" cellpadding="6" rules="groups" frame="hsides">
+
+
+<colgroup>
+<col  class="org-left" />
+
+<col  class="org-left" />
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">Command</th>
+<th scope="col" class="org-left">Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">co file.c</td>
+<td class="org-left">Checkout unlocked, read-only</td>
+</tr>
+
+<tr>
+<td class="org-left">co -l file.c</td>
+<td class="org-left">Checkout locked, read-write</td>
+</tr>
+
+<tr>
+<td class="org-left">co -u file.c</td>
+<td class="org-left">Checkout unlocked, read-only</td>
+</tr>
+
+<tr>
+<td class="org-left">ci file.c</td>
+<td class="org-left">Check in and release lock</td>
+</tr>
+
+<tr>
+<td class="org-left">ci -u file.c</td>
+<td class="org-left">Check in and leave unlocked</td>
+</tr>
+
+<tr>
+<td class="org-left">ci -l file.c</td>
+<td class="org-left">Check in and lock the new revision</td>
+</tr>
+
+<tr>
+<td class="org-left">rcs -l file.c</td>
+<td class="org-left">Lock a revision</td>
+</tr>
+
+<tr>
+<td class="org-left">rcs -u file.c</td>
+<td class="org-left">Unlock a revision</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+There are actually two independent dimensions:
+</p>
+
+<ol class="org-ol">
+<li>RCS lock status
+<ul class="org-ul">
+<li>LOCKED: a particular revision is locked by a user.</li>
+<li>UNLOCKED: no user holds that revision's lock.</li>
+</ul></li>
+<li>Working-copy permissions
+<ul class="org-ul">
+<li>R/O: read-only working file.</li>
+<li>R/W: writable working file.</li>
+</ul></li>
+</ol>
+
+<p>
+This gives 4 possible combinations:
+</p>
+
+<table border="2" cellspacing="0" cellpadding="6" rules="groups" frame="hsides">
+
+
+<colgroup>
+<col  class="org-left" />
+
+<col  class="org-left" />
+
+<col  class="org-left" />
+</colgroup>
+<thead>
+<tr>
+<th scope="col" class="org-left">RCS lock</th>
+<th scope="col" class="org-left">Filesystem</th>
+<th scope="col" class="org-left">Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="org-left">Unlocked</td>
+<td class="org-left">R/O</td>
+<td class="org-left">Normal checkout</td>
+</tr>
+
+<tr>
+<td class="org-left">Locked</td>
+<td class="org-left">R/W</td>
+<td class="org-left">Normal locked checkout</td>
+</tr>
+
+<tr>
+<td class="org-left">Unlocked</td>
+<td class="org-left">R/W</td>
+<td class="org-left">Writable, but not locked</td>
+</tr>
+
+<tr>
+<td class="org-left">Locked</td>
+<td class="org-left">R/O</td>
+<td class="org-left">Lock exists, but working copy isn't writable</td>
+</tr>
+</tbody>
+</table>
+
+<p>
+So, the usual developer workflow is:
+</p>
+
+<pre class="example" id="orgbc83107">
+                 ARCHIVE: file.c,v
+                         |
+                         | co -l file.c
+                         v
+                 +----------------+
+                 | LOCKED + R/W   |
+                 +----------------+
+                         |
+                         | Edit file... edit... edit...
+                         v
+                 +----------------+
+                 | MODIFIED       |
+                 | LOCKED + R/W   |
+                 +----------------+
+                         ‖
+         ci -u file.c    ‖  ci -l file.c
+              .----------^==========.
+              |                     ‖      ⋘  MY WORKFLOW !
+              v                     v
+     +----------------+     .=================
+     | NEW REVISION   |     ‖ NEW REVISION   ‖
+     | UNLOCKED       |     ‖ LOCKED         ‖
+     | R/O            |     ‖ R/W            ‖
+     +----------------+     ==================
+              |
+co -l file.c  |
+              v
+      +----------------+
+      | LOCKED + R/W   |
+      +----------------+
+</pre>
+
+<p>
+So, for my use-case, I should change it, check-in and to keep it in writable state:
+<code>ci -l file.c</code>. Instead if this abstract file, usually for my use-case files are:
+</p>
+
+<ul class="org-ul">
+<li>configuration files</li>
+<li>scripts</li>
+<li>...</li>
+</ul>
+</div>
+</div>
+<div id="outline-container-orgcf867bf" class="outline-2">
+<h2 id="orgcf867bf">Limitation</h2>
+<div class="outline-text-2" id="text-orgcf867bf">
+<p>
+They are obvious. Also, RCS is file-oriented, you cannot use it with directories, only with files
+inside them.
+</p>
+</div>
+</div>
+</div>
+<div id="postamble" class="status">
+<div class='footer'></div>
+</div>
+</body>
+</html>

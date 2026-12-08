@@ -1,0 +1,222 @@
+#+title: RCS is alive: my use-case
+#+description: Usage of RCS for tracking installed files
+#+keywords: RCS,Linux
+#+options: smartquotes:nil
+#+options: html-style:nil html-scripts:nil author:nil validate:nil html-allow-html:t tex:t ':nil ...:nil -:nil
+#+property: header-args :eval no-export
+#+tags: RCS Linux
+#+date: <2026-12-08 Tue 13:40>
+
+[[https://www.gnu.org/software/rcs/][GNU RCS]] is not dead. What's that? The documentation says:
+
+#+begin_quote
+The Revision Control System (RCS) manages multiple revisions of files. RCS automates the
+storing, retrieval, logging, identification, and merging of revisions. RCS is useful for text that
+is revised frequently, including source code, programs, documentation, graphics, papers, and form
+letters. ...it still has uses as a lightweight occasional system for controlling a small number of
+files.
+#+end_quote
+
+* RCS
+
+Wait, is it Git? No... It is VCS too but many-many years before Git: it was created in 1982! But it
+is still here.
+
+* Use-case
+
+And I have remembered it, bcs I needed to be able to rollback some files that are
+parts of some packages, some of them are in a system directories and I want to avoid appearance of
+.git/ and similar directories there. Imagine some common ".git" directory but somewhere else. Let's
+say in my home directory.
+
+After little research I found that it can be done with SVN (maybe) and... RCS. RCS works with files
+individually and by default the versioned (ARCHIVE!) file is located in the same directory as the original
+file (imagine a lot of ".git" "directories", well, files in the case: one per file). But RCS
+supports as a command line option the path to this "version file" (little ".git" which is a file).
+
+* How to
+
+To simplify my command line calls I added to ~.bashrc~ this:
+
+#+begin_src sh :eval no
+RCSDIR="$HOME/.rcs"
+
+[ -d "$RCSDIR" ] || mkdir -p "$RCSDIR/$HOME"
+
+rcs2() {
+    local file
+    file=$(realpath -m -- "$1") || return 1
+    printf '%s %s/%s,v\n' "$1" "$RCSDIR" "${file#/}"
+}
+#+end_src
+
+It will create ~$HOME/.rcs~ if it does not exist on the first call of ~rcs2~ command. Why to call
+it? Exactly to prepare arguments for RCS commands, example:
+
+#+begin_example
+ci -l $(rcs2 some_file.yaml)  # instead of   ci -l some_file.yaml
+#+end_example
+
+I.e., ~rcs2~ will produce 2 paths in the command line: one to the original file and another one -
+to ".git"-like file ("archive file" which is the same name but with ",v"-suffix and it is in
+~$HOME/.rcs~ with sub-directories like of the original file).
+
+RCS commands determine with paths is archived/original analyzing this ",v" suffix - so the order
+does not matter.
+
+To check what files are under RCS control, use something like:
+
+#+begin_example
+find ~/.rcs -type f
+#+end_example
+
+to check if some file is under control, you can try something like:
+
+#+begin_example
+find ~/.rcs -type f -name '<name>*'    # or '<name>,v'
+#+end_example
+
+It's very easy. RCS is very small. It supports check-in, check-out, diff... Commands are:
+
+| Command   | Description                                                        |
+|-----------+--------------------------------------------------------------------|
+| ci        | Check in a file (save a new revision)                              |
+| co        | Check out a revision                                               |
+| ident     | Identify RCS keyword strings in files                              |
+| merge     | Merge two files                                                    |
+| rcs       | Modify RCS archive attributes and metadata                         |
+| rcsclean  | Remove unchanged working files                                     |
+| rcsdiff   | Compare revisions or working files                                 |
+| rcsmerge  | Merge two revisions using a common ancestor                        |
+| rlog      | Display revision history and log messages                          |
+| rcsfreeze | Label a configuration across multiple RCS files (optional utility) |
+
+GNU RCS [[https://www.gnu.org/software/rcs/manual/rcs.pdf][.pdf manual is here]].
+
+* RCS workflow
+
+The state diagram for a file using RCS tool:
+
+#+begin_example
+                   RCS ARCHIVE
+                     (file,v)
+                        |
+                        |
+                    co file.c
+                        |
+              +---------+---------+
+              |                   |
+          co -l file.c         co file.c
+              |                   |
+              v                   v
+     +----------------+    +----------------+
+     | LOCKED         |    | UNLOCKED       |
+     | R/W            |    | R/O            |
+     | Working copy   |    | Working copy   |
+     +----------------+    +----------------+
+              |                   |
+              |                   |
+          edit file            edit file
+              |                   |
+              v                   v
+     +----------------+    +----------------+
+     | MODIFIED       |    | MODIFIED       |
+     | R/W            |    | R/O normally   |
+     | LOCKED         |    |                |
+     +----------------+    +----------------+
+              |                   |
+           ci -u                  | chmod +w
+              |                   |
+              v                   v
+     +----------------+    +----------------+
+     | CHECKED IN     |    | R/W BUT        |
+     | UNLOCKED       |    | UNLOCKED       |
+     +----------------+    +----------------+
+                                  |
+                                ci -l
+                                  |
+                                  v
+                           +----------------+
+                           | NEW REVISION   |
+                           | LOCKED         |
+                           | R/W            |
+                           +----------------+
+#+end_example
+
+where the particular commands are:
+
+| Command       | Result                             |
+|---------------+------------------------------------|
+| co file.c     | Checkout unlocked, read-only       |
+| co -l file.c  | Checkout locked, read-write        |
+| co -u file.c  | Checkout unlocked, read-only       |
+| ci file.c     | Check in and release lock          |
+| ci -u file.c  | Check in and leave unlocked        |
+| ci -l file.c  | Check in and lock the new revision |
+| rcs -l file.c | Lock a revision                    |
+| rcs -u file.c | Unlock a revision                  |
+
+There are actually two independent dimensions:
+
+1. RCS lock status
+  - LOCKED: a particular revision is locked by a user.
+  - UNLOCKED: no user holds that revision's lock.
+2. Working-copy permissions
+  - R/O: read-only working file.
+  - R/W: writable working file.
+
+This gives 4 possible combinations:
+
+| RCS lock | Filesystem | Meaning                                      |
+|----------+------------+----------------------------------------------|
+| Unlocked | R/O        | Normal checkout                              |
+| Locked   | R/W        | Normal locked checkout                       |
+| Unlocked | R/W        | Writable, but not locked                     |
+| Locked   | R/O        | Lock exists, but working copy isn't writable |
+
+So, the usual developer workflow is:
+
+#+begin_example
+                 ARCHIVE: file.c,v
+                         |
+                         | co -l file.c
+                         v
+                 +----------------+
+                 | LOCKED + R/W   |
+                 +----------------+
+                         |
+                         | Edit file... edit... edit...
+                         v
+                 +----------------+
+                 | MODIFIED       |
+                 | LOCKED + R/W   |
+                 +----------------+
+                         ‖
+         ci -u file.c    ‖  ci -l file.c
+              .----------^==========.
+              |                     ‖      ⋘  MY WORKFLOW !
+              v                     v
+     +----------------+     .=================
+     | NEW REVISION   |     ‖ NEW REVISION   ‖
+     | UNLOCKED       |     ‖ LOCKED         ‖
+     | R/O            |     ‖ R/W            ‖
+     +----------------+     ==================
+              |
+co -l file.c  |
+              v
+      +----------------+
+      | LOCKED + R/W   |
+      +----------------+
+#+end_example
+
+So, for my use-case, I should change it, check-in and to keep it in writable state:
+~ci -l file.c~. Instead if this abstract file, usually for my use-case files are:
+
+- configuration files
+- scripts
+- ...
+
+* Limitation
+
+They are obvious. Also, RCS is file-oriented, you cannot use it with directories, only with files
+inside them.
